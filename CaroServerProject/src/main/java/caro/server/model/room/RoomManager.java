@@ -16,7 +16,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * Quản lý danh sách phòng chơi (FE-07, FE-08).
+ * Quản lý danh sách phòng chơi (FE-07, FE-08, FE-06).
  * Cài {@link GameEndListener} để cập nhật trạng thái phòng khi ván kết thúc.
  */
 public class RoomManager implements GameEndListener {
@@ -65,6 +65,33 @@ public class RoomManager implements GameEndListener {
             session.start();
             return session;
         }
+    }
+
+    /**
+     * Xử lý khi người chơi mất kết nối (FE-06).
+     * 1. Tìm phòng của người chơi.
+     * 2. Nếu phòng có ván đấu đang diễn ra: gọi {@code session.handleDisconnect(p)} để xử lý đối thủ thắng (LEFT).
+     * 3. Xóa phòng khỏi danh sách quản lý.
+     *
+     * @param p người chơi bị mất kết nối
+     * @return phòng đã được dọn dẹp, hoặc null nếu người chơi không ở trong phòng nào
+     */
+    public Room onDisconnect(Player p) {
+        Room r = findRoomOf(p);
+        if (r == null) {
+            GameSession session = findSessionOf(p);
+            if (session != null && !session.isFinished()) {
+                session.handleDisconnect(p);
+            }
+            return null;
+        }
+
+        GameSession session = r.getSession();
+        if (session != null && !session.isFinished()) {
+            session.handleDisconnect(p);
+        }
+        removeRoom(r.getId());
+        return r;
     }
 
     public Room findRoomById(String id) {

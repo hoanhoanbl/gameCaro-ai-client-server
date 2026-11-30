@@ -12,6 +12,7 @@ import caro.server.model.dao.PlayerDao.PlayerRecord;
 import caro.server.model.game.GameSession;
 import caro.server.model.player.PlayerRegistry;
 import caro.server.model.player.RemotePlayer;
+import caro.server.model.room.Room;
 import caro.server.model.room.RoomManager;
 
 import java.util.EnumMap;
@@ -125,18 +126,24 @@ public class CommandDispatcher {
     }
 
     /**
-     * Gọi khi socket đóng: kết thúc ván đang chơi (đối thủ thắng {@code LEFT}), rồi dọn trạng thái đăng nhập
-     * để tài khoản được đăng nhập lại.
-     * TODO P (2.P.3): thay đoạn tìm ván bằng {@code rooms.onDisconnect(p)} khi RoomManager dọn cả phòng.
+     * Gọi khi socket đóng: dọn phòng/kết thúc ván (đối thủ thắng {@code LEFT}), dọn registry,
+     * dọn trạng thái đăng nhập trong AuthService để tài khoản được đăng nhập lại ngay (FE-06, T-02e, T-10, T-11).
      */
     public void onDisconnect(RemotePlayer p) {
-        GameSession session = rooms.findSessionOf(p);
-        if (session != null) session.handleDisconnect(p);
+        Room r = rooms.onDisconnect(p);
+        if (r != null) {
+            String encoded = rooms.encodeRoomList();
+            for (RemotePlayer online : registry.online()) {
+                if (online != p && rooms.findRoomOf(online) == null) {
+                    online.send(LobbyMessages.roomList(encoded));
+                }
+            }
+        }
 
         registry.remove(p);
         if (p.isLoggedIn()) {
             auth.logout(p.getName());
-            System.out.println("[AUTH] Mất kết nối, dọn: " + p.getName());
+            System.out.println("[AUTH] Mất kết nối, dọn tài khoản: " + p.getName());
         }
     }
 }

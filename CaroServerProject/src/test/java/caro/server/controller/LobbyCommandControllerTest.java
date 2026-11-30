@@ -135,7 +135,9 @@ public class LobbyCommandControllerTest {
 
         controller.handle(host, new Message("LEAVE_ROOM"));
 
-        assertEquals("ROOM_LEFT", host.last().command());
+        // Host nhận ROOM_LEFT khi rời phòng và nhận cập nhật ROOM_LIST khi về sảnh
+        assertTrue(host.inbox.stream().anyMatch(m -> "ROOM_LEFT".equals(m.command())));
+        assertEquals("ROOM_LIST", host.last().command());
         assertNull(roomManager.findRoomById(roomId));
     }
 
@@ -148,5 +150,15 @@ public class LobbyCommandControllerTest {
 
         assertEquals("ERROR", player.last().command());
         assertEquals("NOT_IN_ROOM", player.last().arg(0));
+    }
+
+    @Test
+    void testPingRespondsPong() {
+        TestPlayer player = new TestPlayer("Player");
+        registry.add(player);
+
+        controller.handle(player, new Message("PING"));
+
+        assertEquals("PONG", player.last().command());
     }
 }
