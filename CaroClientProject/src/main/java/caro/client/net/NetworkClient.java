@@ -16,6 +16,9 @@ import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 import java.util.Objects;
 import java.util.concurrent.Executor;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 
 /**
@@ -30,6 +33,10 @@ public class NetworkClient {
     public static NetworkClient get() { return INSTANCE; }
 
     private static final int CONNECT_TIMEOUT_MS = 3000;
+    /** Chu kỳ gửi PING định kỳ để duy trì kết nối (5 giây). */
+    public static final int HEARTBEAT_INTERVAL_SEC = 5;
+    /** Thời gian chờ đọc tối đa 15 giây (FE-06, T-11). */
+    public static final int READ_TIMEOUT_MS = 15000;
 
     /** Một kết nối cụ thể; bất biến, luồng nghe giữ tham chiếu của riêng nó. */
     private record Connection(Socket socket, BufferedReader in, PrintWriter out) {
@@ -46,6 +53,7 @@ public class NetworkClient {
     private volatile String lastHost;
     private volatile int lastPort = Protocol.TCP_PORT;
     private volatile Consumer<String> onConnectionLost;
+    private ScheduledExecutorService heartbeatExecutor;
 
     /** Cho test: chạy "luồng giao diện" bằng executor tùy ý và MessageBus riêng. */
     NetworkClient(Executor uiExecutor, MessageBus bus) {
@@ -66,11 +74,13 @@ public class NetworkClient {
         Socket socket = new Socket();
         try {
             socket.connect(new InetSocketAddress(host, port), CONNECT_TIMEOUT_MS);
+            socket.setSoTimeout(READ_TIMEOUT_MS);
             Connection conn = new Connection(socket,
                     new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8)),
                     new PrintWriter(new OutputStreamWriter(socket.getOutputStream(), StandardCharsets.UTF_8), true));
             current = conn;
             setConnected(true);
+            startHeartbeat();
 
             Thread t = new Thread(() -> listen(conn), "CaroClient-Listener");
             t.setDaemon(true);
@@ -104,6 +114,8 @@ public class NetworkClient {
                 }
                 ui.execute(() -> bus.publish(msg));
             }
+        } catch (java.net.SocketTimeoutException e) {
+            reason = "Hết thời gian chờ phản hồi từ server (timeout " + (READ_TIMEOUT_MS / 1000) + "s)";
         } catch (IOException e) {
             reason = "Mất kết nối tới server: " + e.getMessage();
         }
@@ -114,11 +126,34 @@ public class NetworkClient {
     private synchronized void closeIf(Connection conn, String reason) {
         conn.close();
         if (current != conn) return;      // đã bị disconnect()/connect() thay thế: không báo mất kết nối
+        stopHeartbeat();
         current = null;
         setConnected(false);
         System.out.println("[NetworkClient] " + reason);
         Consumer<String> handler = onConnectionLost;
         if (handler != null) ui.execute(() -> handler.accept(reason));
+    }
+
+    private synchronized void startHeartbeat() {
+        stopHeartbeat();
+        ScheduledExecutorService executor = Executors.newSingleThreadScheduledExecutor(r -> {
+            Thread t = new Thread(r, "CaroClient-Heartbeat");
+            t.setDaemon(true);
+            return t;
+        });
+        heartbeatExecutor = executor;
+        executor.scheduleAtFixedRate(() -> {
+            if (isConnected()) {
+                send(new Message("PING"));
+            }
+        }, HEARTBEAT_INTERVAL_SEC, HEARTBEAT_INTERVAL_SEC, TimeUnit.SECONDS);
+    }
+
+    private synchronized void stopHeartbeat() {
+        if (heartbeatExecutor != null && !heartbeatExecutor.isShutdown()) {
+            heartbeatExecutor.shutdownNow();
+            heartbeatExecutor = null;
+        }
     }
 
     public void send(Message msg) {
@@ -136,6 +171,7 @@ public class NetworkClient {
     }
 
     private void closeCurrent() {
+        stopHeartbeat();
         Connection c = current;
         current = null;
         if (c != null) {

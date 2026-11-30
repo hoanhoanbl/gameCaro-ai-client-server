@@ -11,6 +11,9 @@ import java.nio.charset.StandardCharsets;
 
 /** Một luồng cho mỗi client: đọc từng dòng, giao cho CommandDispatcher. */
 public class ClientHandler implements Runnable {
+    /** Thời gian chờ đọc tối đa 15 giây; nếu quá 15s không nhận được thông điệp/PING -> timeout (FE-06, T-11). */
+    public static final int READ_TIMEOUT_MS = 15000;
+
     private final Socket socket;
     private final CommandDispatcher dispatcher;
     private final RemotePlayer player = new RemotePlayer(this);
@@ -33,6 +36,9 @@ public class ClientHandler implements Runnable {
              PrintWriter w = new PrintWriter(
                      new OutputStreamWriter(socket.getOutputStream(), StandardCharsets.UTF_8), true)) {
             this.out = w;
+            if (socket != null && !socket.isClosed()) {
+                socket.setSoTimeout(READ_TIMEOUT_MS);
+            }
             LineReader reader = new LineReader(in);
             LineReader.Line read;
             boolean keepOpen = true;

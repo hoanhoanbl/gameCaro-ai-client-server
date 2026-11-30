@@ -113,4 +113,41 @@ public class RoomManagerTest {
         assertNull(roomManager.findRoomById(room.getId()));
         assertNull(roomManager.findRoomOf(p1));
     }
+
+    @Test
+    void testOnDisconnectInWaitingRoom() {
+        Player p1 = new DummyPlayer("HostPlayer");
+        Room room = roomManager.createRoom(p1);
+
+        Room removed = roomManager.onDisconnect(p1);
+        assertEquals(room, removed);
+        assertNull(roomManager.findRoomById(room.getId()));
+        assertNull(roomManager.findRoomOf(p1));
+    }
+
+    @Test
+    void testOnDisconnectInActiveGame() {
+        DummyPlayer p1 = new DummyPlayer("HostPlayer");
+        DummyPlayer p2 = new DummyPlayer("GuestPlayer");
+
+        Room room = roomManager.createRoom(p1);
+        roomManager.startGame(room, p2);
+
+        // Host p1 mất kết nối
+        Room removed = roomManager.onDisconnect(p1);
+        assertEquals(room, removed);
+        assertNull(roomManager.findRoomById(room.getId()));
+
+        // Guest p2 phải nhận GAME_OVER với lý do LEFT và người thắng là O (p2)
+        Message lastMsg = p2.sent.get(p2.sent.size() - 1);
+        assertEquals("GAME_OVER", lastMsg.command());
+        assertEquals("O", lastMsg.arg(0));
+        assertEquals("LEFT", lastMsg.arg(1));
+    }
+
+    @Test
+    void testOnDisconnectNotInRoom() {
+        Player p1 = new DummyPlayer("NotInRoom");
+        assertNull(roomManager.onDisconnect(p1));
+    }
 }

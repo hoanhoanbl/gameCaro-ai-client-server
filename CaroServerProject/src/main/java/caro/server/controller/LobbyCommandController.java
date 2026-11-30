@@ -14,15 +14,17 @@ import java.util.Objects;
 import java.util.Set;
 
 /**
- * Controller xử lý các lệnh sảnh/phòng ở GĐ2 (FE-07, FE-08).
- * Xử lý: {@code LIST_ROOMS}, {@code CREATE_ROOM}, {@code JOIN_ROOM}, {@code LEAVE_ROOM}.
+ * Controller xử lý các lệnh sảnh/phòng ở GĐ2 (FE-07, FE-08, FE-06).
+ * Xử lý: {@code LIST_ROOMS}, {@code CREATE_ROOM}, {@code JOIN_ROOM}, {@code LEAVE_ROOM}, {@code PING}, {@code QUIT}.
  */
 public class LobbyCommandController implements CommandController {
     private static final Set<Command> COMMANDS = EnumSet.of(
             Command.LIST_ROOMS,
             Command.CREATE_ROOM,
             Command.JOIN_ROOM,
-            Command.LEAVE_ROOM
+            Command.LEAVE_ROOM,
+            Command.PING,
+            Command.QUIT
     );
 
     private final RoomManager rooms;
@@ -45,6 +47,8 @@ public class LobbyCommandController implements CommandController {
             case CREATE_ROOM -> createRoom(from);
             case JOIN_ROOM -> joinRoom(from, msg);
             case LEAVE_ROOM -> leaveRoom(from);
+            case PING -> from.send(LobbyMessages.pong());
+            case QUIT -> { /* Đã được CommandDispatcher xử lý trả về false để ngắt socket */ }
             default -> from.send(ErrorMessages.error("BAD_MESSAGE", "Lệnh chưa được hỗ trợ: " + msg.command()));
         }
     }
