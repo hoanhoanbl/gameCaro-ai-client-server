@@ -64,12 +64,23 @@
         <Button fx:id="actionBtn" text="Đăng nhập" onAction="#handleAction" maxWidth="Infinity"
                 style="-fx-pref-height: 42px; -fx-background-color: #3182ce; -fx-text-fill: white; -fx-font-size: 15px; -fx-font-weight: bold; -fx-cursor: hand; -fx-background-radius: 6;"/>
 
-        <!-- Tuỳ chọn chơi offline hoặc chuyển nhanh -->
-        <HBox alignment="CENTER" spacing="10">
-            <Button text="Chơi với máy (Khách)" onAction="#handlePlayWithBot"
-                    style="-fx-pref-height: 34px; -fx-background-color: #edf2f7; -fx-text-fill: #4a5568; -fx-font-size: 13px; -fx-cursor: hand; -fx-background-radius: 6;"/>
+        <Separator/>
+
+        <!-- Khu vực chơi với máy không cần đăng nhập (FE-18 / 3.P.0) -->
+        <VBox spacing="8" style="-fx-background-color: #f7fafc; -fx-padding: 12; -fx-background-radius: 8; -fx-border-color: #e2e8f0; -fx-border-radius: 8;">
+            <Label text="Chơi với máy (không cần đăng nhập)" style="-fx-font-weight: bold; -fx-text-fill: #2d3748; -fx-font-size: 13px;"/>
+            <HBox spacing="10" alignment="CENTER_LEFT">
+                <ComboBox fx:id="difficultyComboBox" maxWidth="Infinity" HBox.hgrow="ALWAYS"
+                          style="-fx-pref-height: 36px; -fx-font-size: 13px;"/>
+                <Button fx:id="playBotBtn" text="🤖 Chơi với máy" onAction="#handlePlayWithBot"
+                        style="-fx-pref-height: 36px; -fx-background-color: #805ad5; -fx-text-fill: white; -fx-font-weight: bold; -fx-font-size: 13px; -fx-cursor: hand; -fx-background-radius: 6; -fx-padding: 0 14;"/>
+            </HBox>
+        </VBox>
+
+        <!-- Đổi server -->
+        <HBox alignment="CENTER">
             <Button text="Đổi Server" onAction="#backToConnect"
-                    style="-fx-pref-height: 34px; -fx-background-color: transparent; -fx-text-fill: #718096; -fx-font-size: 13px; -fx-cursor: hand; -fx-underline: true;"/>
+                    style="-fx-pref-height: 30px; -fx-background-color: transparent; -fx-text-fill: #718096; -fx-font-size: 13px; -fx-cursor: hand; -fx-underline: true;"/>
         </HBox>
     </VBox>
 

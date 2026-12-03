@@ -65,13 +65,17 @@ public class RoomManagerTest {
 
     @Test
     void testCreateBotRoom() {
-        Player human = new DummyPlayer("Eve");
-        Player bot = new DummyPlayer("BOT");
+        DummyPlayer human = new DummyPlayer("Eve");
+        DummyPlayer bot = new DummyPlayer("BOT");
         Room botRoom = roomManager.createBotRoom(human, bot, 2);
 
         assertTrue(botRoom.isVsBot());
         assertEquals(2, botRoom.getBotLevel());
         assertNotNull(botRoom.getSession());
+        assertEquals(1, human.sent.size());
+        assertEquals("GAME_START", human.sent.get(0).command());
+        assertEquals("X", human.sent.get(0).arg(1));
+        assertEquals("BOT", human.sent.get(0).arg(2));
 
         // Phòng bot không được xuất hiện trong encodeRoomList của sảnh
         String encoded = roomManager.encodeRoomList();

@@ -1,7 +1,9 @@
 package caro.client.controller;
 
+import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
@@ -9,6 +11,7 @@ import javafx.scene.layout.VBox;
 import caro.client.app.SceneManager;
 import caro.client.app.Screen;
 import caro.client.model.ClientSession;
+import caro.client.model.GameInfo;
 import caro.client.model.User;
 import caro.client.net.NetworkClient;
 import caro.common.protocol.Command;
@@ -32,6 +35,7 @@ public class LoginController {
 
     @FXML private Label messageLabel;
     @FXML private Button actionBtn;
+    @FXML private ComboBox<String> difficultyComboBox;
 
     private boolean isRegisterMode = false;
 
@@ -42,9 +46,17 @@ public class LoginController {
 
     @FXML
     public void initialize() {
+        difficultyComboBox.setItems(FXCollections.observableArrayList(
+                "1 - Dễ (Heuristic)",
+                "2 - Trung bình (Minimax)",
+                "3 - Khó (Alpha-Beta)"
+        ));
+        difficultyComboBox.getSelectionModel().select(0);
+
         // Handler tự hủy khi rời màn hình: mở lại màn hình đăng nhập không làm WELCOME chạy hai lần.
         subscriptions.on(Command.WELCOME, this::onWelcome)
                 .on(Command.REGISTERED, this::onRegistered)
+                .on(Command.GAME_START, this::onGameStart)
                 .on(Command.ERROR, this::onError)
                 .bindTo(usernameField);
 
@@ -192,6 +204,8 @@ public class LoginController {
             case "ALREADY_LOGGED_IN" -> displayMsg = "Tài khoản này hiện đang đăng nhập ở một nơi khác!";
             case "DB_UNAVAILABLE" -> displayMsg = "Lỗi kết nối cơ sở dữ liệu MySQL trên server!";
             case "NOT_LOGGED_IN" -> displayMsg = "Bạn chưa đăng nhập!";
+            case "INVALID_LEVEL" -> displayMsg = "Độ khó bot không hợp lệ (chọn từ 1 đến 3)!";
+            case "ALREADY_IN_GAME" -> displayMsg = "Bạn đang ở trong một ván đấu khác!";
             default -> displayMsg = !text.isEmpty() ? text : code;
         }
 
@@ -201,10 +215,32 @@ public class LoginController {
 
     @FXML
     public void handlePlayWithBot() {
-        User guest = new User("Khách");
-        ClientSession.get().setUser(guest);
-        ClientSession.get().setGuest(true);
-        SceneManager.get().show(Screen.LOBBY);
+        if (!ensureConnected()) return;
+
+        int idx = difficultyComboBox.getSelectionModel().getSelectedIndex();
+        int level = idx >= 0 ? idx + 1 : 1;
+        messageLabel.setStyle("-fx-text-fill: #3182ce;");
+        messageLabel.setText("Đang tạo ván đấu với máy (Độ khó: " + level + ")...");
+        ClientSession.get().send(new Message(Command.PLAY_BOT.name(), String.valueOf(level)));
+    }
+
+    private void onGameStart(Message msg) {
+        // GAME_START|roomId|mySymbol|opponentName|firstSymbol
+        if (msg.argCount() >= 4) {
+            String roomId = msg.arg(0);
+            String mySymbol = msg.arg(1);
+            String opponent = msg.arg(2);
+            String firstSymbol = msg.arg(3);
+
+            ClientSession session = ClientSession.get();
+            session.setUser(null);
+            session.setPlayerName("Khách");
+            session.setGuest(true);
+            session.setCurrentGame(new GameInfo(roomId, mySymbol, opponent, firstSymbol, true));
+
+            subscriptions.disposeAll();
+            SceneManager.get().show(Screen.GAME);
+        }
     }
 
     @FXML
