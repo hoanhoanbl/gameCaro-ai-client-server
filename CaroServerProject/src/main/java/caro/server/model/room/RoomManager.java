@@ -39,12 +39,19 @@ public class RoomManager implements GameEndListener {
         return room;
     }
 
+    /**
+     * Tạo phòng ẩn cho ván đấu với Bot (FE-18 / 3.P.0).
+     * Phòng có {@code vsBot = true} nên không xuất hiện trong {@link #encodeRoomList()}.
+     * Nếu người chơi là khách ({@code human.isGuest()}) thì dùng {@link NoOpMatchRecorder} để không ghi CSDL.
+     */
     public Room createBotRoom(Player human, Player bot, int level) {
         String id = "BOT_" + idCounter.incrementAndGet();
         Room room = new Room(id, human, bot, true, level);
-        GameSession session = GameSessionFactory.create(id, human, bot, this, recorder);
+        MatchRecorder effectiveRecorder = (human.isGuest() || bot.isGuest()) ? new NoOpMatchRecorder() : recorder;
+        GameSession session = GameSessionFactory.create(id, human, bot, this, effectiveRecorder);
         room.setSession(session);
         rooms.put(id, room);
+        session.start();
         return room;
     }
 
