@@ -65,8 +65,9 @@ class GameCommandControllerTest {
     private void send(CapturingPlayer p, String line) { controller.handle(p, Message.parse(line)); }
 
     @Test
-    void handlesMoveAndSurrender() {
-        assertEquals(Set.of(Command.MOVE, Command.SURRENDER), controller.commands());
+    void handlesGameCommands() {
+        assertEquals(Set.of(Command.MOVE, Command.SURRENDER, Command.PLAY_BOT, Command.BACK_TO_LOBBY),
+                controller.commands());
     }
 
     @Test
