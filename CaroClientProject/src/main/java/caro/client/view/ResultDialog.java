@@ -28,6 +28,15 @@ public final class ResultDialog {
      * @param onChoice nhận nút được chọn đúng một lần
      */
     public static void show(Window owner, Result result, EndReason reason, boolean guest, Consumer<Choice> onChoice) {
+        show(owner, result, reason, guest, true, onChoice);
+    }
+
+    /**
+     * Như {@link #show(Window, Result, EndReason, boolean, Consumer)}; {@code rematchEnabled = false} vô hiệu
+     * nút "Chơi lại" (đối thủ đã rời phòng).
+     */
+    public static void show(Window owner, Result result, EndReason reason, boolean guest,
+                            boolean rematchEnabled, Consumer<Choice> onChoice) {
         ButtonType rematch = new ButtonType("Chơi lại", ButtonBar.ButtonData.YES);
         ButtonType leave = new ButtonType(guest ? "Về màn hình chính" : "Về sảnh", ButtonBar.ButtonData.NO);
         ButtonType close = new ButtonType("Xem bàn cờ", ButtonBar.ButtonData.CANCEL_CLOSE);
@@ -38,6 +47,7 @@ public final class ResultDialog {
         dialog.setHeaderText(title(result));
         dialog.setContentText(reasonText(result, reason));
         dialog.getDialogPane().getButtonTypes().setAll(rematch, leave, close);
+        if (!rematchEnabled) dialog.getDialogPane().lookupButton(rematch).setDisable(true);
         dialog.setResultConverter(bt -> bt == rematch ? Choice.REMATCH : bt == leave ? Choice.LEAVE : Choice.CLOSE);
         dialog.setOnHidden(e -> onChoice.accept(dialog.getResult() == null ? Choice.CLOSE : dialog.getResult()));
         dialog.show();

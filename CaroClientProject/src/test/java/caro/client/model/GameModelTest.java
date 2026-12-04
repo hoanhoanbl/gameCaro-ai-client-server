@@ -117,4 +117,23 @@ public class GameModelTest {
                 () -> m.finish(Symbol.X, EndReason.FIVE, List.of(new GameModel.Cell(15, 0))));
         assertFalse(m.isOver());
     }
+
+    @Test
+    void startAfterGameOverResetsForRematchWithSwappedSide() {
+        GameModel m = new GameModel();
+        m.start(Symbol.X, "Bình", Symbol.X);
+        m.applyMove(Symbol.X, 7, 7, Symbol.O);
+        m.finish(Symbol.X, EndReason.SURRENDER, List.of());
+        assertTrue(m.isOver());
+
+        m.start(Symbol.O, "Bình", Symbol.X);   // GAME_START thứ hai: đổi bên
+
+        assertFalse(m.isOver());
+        assertNull(m.outcome.get());
+        assertNull(m.lastMove.get());
+        assertEquals(Symbol.EMPTY, m.board.get(7, 7));
+        assertEquals(Symbol.O, m.mySymbol.get());
+        assertEquals(Symbol.X, m.currentTurn.get());
+        assertFalse(m.isMyTurn());
+    }
 }

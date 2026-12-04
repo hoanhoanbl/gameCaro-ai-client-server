@@ -2,7 +2,9 @@ package caro.client.controller;
 
 import caro.client.app.Screen;
 import caro.client.model.GameModel.Cell;
+import caro.client.model.GameInfo;
 import caro.common.protocol.Command;
+import caro.common.protocol.Message;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -46,5 +48,18 @@ public class GameControllerTest {
     @Test
     void otherCommandsDoNotChangeScreen() {
         assertNull(GameController.screenAfter(Command.MOVED, true));
+    }
+
+    @Test
+    void parseGameStartReadsSidesAndBotFlag() {
+        assertEquals(new GameInfo("R1", "O", "An", "X", false),
+                GameController.parseGameStart(Message.parse("GAME_START|R1|O|An|X")));
+        assertEquals(new GameInfo("BOT_3", "X", "BOT", "X", true),
+                GameController.parseGameStart(Message.parse("GAME_START|BOT_3|X|BOT|X")));
+    }
+
+    @Test
+    void parseGameStartRejectsWrongArgumentCount() {
+        assertThrows(IllegalArgumentException.class, () -> GameController.parseGameStart(Message.parse("GAME_START|R1|O")));
     }
 }
