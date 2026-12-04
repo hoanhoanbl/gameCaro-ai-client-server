@@ -3,6 +3,9 @@ package caro.client.controller;
 import caro.client.app.Screen;
 import caro.client.model.GameModel.Cell;
 import caro.client.model.GameInfo;
+import caro.client.model.GameModel;
+import caro.common.model.EndReason;
+import caro.common.model.Symbol;
 import caro.common.protocol.Command;
 import caro.common.protocol.Message;
 import org.junit.jupiter.api.Test;
@@ -10,6 +13,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -61,5 +65,19 @@ public class GameControllerTest {
     @Test
     void parseGameStartRejectsWrongArgumentCount() {
         assertThrows(IllegalArgumentException.class, () -> GameController.parseGameStart(Message.parse("GAME_START|R1|O")));
+    }
+
+    @Test
+    void canSurrenderOnlyWhileGameRunningAndNoConfirmOpen() {
+        GameModel m = new GameModel();
+        m.start(Symbol.X, "Bình", Symbol.X);
+        assertTrue(GameController.canSurrender(m, false));
+        assertFalse(GameController.canSurrender(m, true));
+
+        m.finish(Symbol.O, EndReason.FIVE, List.of());
+        assertFalse(GameController.canSurrender(m, false));
+
+        m.start(Symbol.O, "Bình", Symbol.X);   // ván mới sau chơi lại
+        assertTrue(GameController.canSurrender(m, false));
     }
 }
