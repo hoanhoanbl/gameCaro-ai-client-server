@@ -21,7 +21,7 @@
             <Label fx:id="turnLabel" styleClass="turn-label" wrapText="true"/>
             <Label fx:id="errorLabel" styleClass="error-label" wrapText="true"/>
             <Button text="Về màn hình đầu" onAction="#back"/>
-            <fx:include source="chat.fxml"/>
+            <fx:include fx:id="chat" source="chat.fxml"/>
         </VBox>
     </right>
 </BorderPane>

@@ -2,6 +2,7 @@ package caro.client.controller;
 
 import javafx.beans.binding.Bindings;
 import javafx.fxml.FXML;
+import javafx.scene.Node;
 import javafx.scene.control.Label;
 import caro.client.app.Screen;
 import caro.client.app.SceneManager;
@@ -28,6 +29,7 @@ public class GameController {
     @FXML private Label infoLabel;
     @FXML private Label turnLabel;
     @FXML private Label errorLabel;
+    @FXML private Node chat;
 
     private final GameModel model = new GameModel();
     private final BusSubscriptions subscriptions = new BusSubscriptions();
@@ -40,6 +42,11 @@ public class GameController {
                     parseSymbol(info.firstSymbol(), Symbol.X));
         } else {
             model.start(Symbol.X, "", Symbol.X);   // mở thẳng màn hình khi chưa có GAME_START
+        }
+
+        if (chat != null && info != null && info.vsBot()) {   // đấu với máy thì không có ai để chat
+            chat.setVisible(false);
+            chat.setManaged(false);
         }
 
         boardCanvas.setModel(model);
@@ -57,6 +64,8 @@ public class GameController {
         subscriptions.on(Command.MOVED, this::handleMoved)
                 .on(Command.ERROR, this::handleError)
                 .on(Command.GAME_OVER, this::handleGameOver)
+                .on(Command.BACK_TO_LOGIN, msg -> leaveTo(screenAfter(Command.BACK_TO_LOGIN, model.isOver())))
+                .on(Command.ROOM_LIST, msg -> leaveTo(screenAfter(Command.ROOM_LIST, model.isOver())))
                 .bindTo(boardCanvas);
     }
 
@@ -123,6 +132,28 @@ public class GameController {
             case LEAVE -> ClientSession.get().send(new Message(Command.BACK_TO_LOBBY.name()));
             case CLOSE -> { }
         }
+    }
+
+    /**
+     * Màn hình cần chuyển tới khi server trả lời {@code BACK_TO_LOBBY}: {@code BACK_TO_LOGIN} (khách) → đăng nhập;
+     * {@code ROOM_LIST} → sảnh nhưng chỉ khi ván đã kết thúc (giữa ván là danh sách phòng thông thường, bỏ qua).
+     *
+     * @return màn hình cần mở, hoặc null nếu không đổi màn hình
+     */
+    static Screen screenAfter(Command cmd, boolean gameOver) {
+        return switch (cmd) {
+            case BACK_TO_LOGIN -> Screen.LOGIN;
+            case ROOM_LIST -> gameOver ? Screen.LOBBY : null;
+            default -> null;
+        };
+    }
+
+    private void leaveTo(Screen screen) {
+        if (screen == null) return;
+        subscriptions.disposeAll();
+        SceneManager.get().show(screen);
+        // Sảnh không tự hỏi danh sách phòng khi mở; ROOM_LIST vừa nhận đã được dùng ở màn hình này.
+        if (screen == Screen.LOBBY) ClientSession.get().send(new Message(Command.LIST_ROOMS.name()));
     }
 
     /** {@code "7,3;7,4"} → [(7,3), (7,4)]; chuỗi rỗng → danh sách rỗng. */
