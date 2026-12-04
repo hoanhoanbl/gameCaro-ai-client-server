@@ -28,8 +28,8 @@ public class GameSession {
     public static final Symbol FIRST = Symbol.X;
 
     private final String roomId;
-    private final Player playerX;
-    private final Player playerO;
+    private volatile Player playerX;       // đổi chỗ khi chơi lại (đổi bên)
+    private volatile Player playerO;
     private final GameEndListener listener;
     private final MatchRecorder recorder;
 
@@ -39,6 +39,7 @@ public class GameSession {
     private boolean started;
     private GameResult result;          // != null khi ván đã kết thúc
     private Instant startedAt;
+    private boolean rematchX, rematchO;   // ai đã bấm Chơi lại sau ván vừa rồi
 
     public GameSession(String roomId, Player x, Player o, GameEndListener listener, MatchRecorder recorder) {
         this.roomId = Objects.requireNonNull(roomId, "roomId");
@@ -130,8 +131,48 @@ public class GameSession {
         afterGameEnded(ended);
     }
 
-    /** {@code REMATCH}. TODO H (3.H.6, FE-14): đổi bên khi cả hai đồng ý. */
-    public void handleRematch(Player p) { }
+    /**
+     * {@code REMATCH} (FE-14). Chỉ hợp lệ khi ván đã kết thúc ({@code ERROR|IN_GAME} nếu chưa). Người đầu tiên bấm
+     * khiến đối thủ nhận {@code REMATCH_REQUESTED}; khi cả hai đã bấm (hoặc đối thủ là bot) ván mới bắt đầu
+     * ngay trong cùng phiên: đổi bên X/O, bàn trống, cả hai nhận {@code GAME_START}. Bấm lặp lại bị bỏ qua.
+     */
+    public void handleRematch(Player p) {
+        synchronized (this) {
+            Symbol s = symbolOf(p);
+            if (s == null || !started) {
+                p.send(ErrorMessages.error("NO_GAME", "Bạn không ở trong ván nào"));
+                return;
+            }
+            if (result == null) {
+                p.send(ErrorMessages.error("IN_GAME", "Ván chưa kết thúc"));
+                return;
+            }
+            if (s == Symbol.X ? rematchX : rematchO) return;
+            if (s == Symbol.X) rematchX = true; else rematchO = true;
+
+            Player other = playerOf(opposite(s));
+            if (other.isBot() || (rematchX && rematchO)) {
+                restart();
+            } else {
+                other.send(GameMessages.rematchRequested(p.getName()));
+            }
+        }
+    }
+
+    /** Ván mới cùng phòng, đổi bên (gọi trong khóa). GAME_START gửi trong khóa để bot đi trước không vượt mặt nó. */
+    private void restart() {
+        Player oldX = playerX;
+        playerX = playerO;
+        playerO = oldX;
+        board = new Board();
+        turn = FIRST;
+        moveCount = 0;
+        result = null;
+        rematchX = rematchO = false;
+        startedAt = Instant.now();
+        playerX.send(GameMessages.gameStart(roomId, Symbol.X, playerO.getName(), FIRST));
+        playerO.send(GameMessages.gameStart(roomId, Symbol.O, playerX.getName(), FIRST));
+    }
 
     public synchronized boolean isFinished() { return result != null; }
 
