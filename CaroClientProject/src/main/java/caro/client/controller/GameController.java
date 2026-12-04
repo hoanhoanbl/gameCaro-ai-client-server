@@ -3,6 +3,8 @@ package caro.client.controller;
 import javafx.beans.binding.Bindings;
 import javafx.fxml.FXML;
 import javafx.scene.Node;
+import javafx.scene.control.Button;
+import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
 import caro.client.app.Screen;
 import caro.client.app.SceneManager;
@@ -11,6 +13,7 @@ import caro.client.model.GameInfo;
 import caro.client.model.GameModel;
 import caro.client.view.BoardCanvas;
 import caro.client.view.ResultDialog;
+import caro.client.view.SurrenderDialog;
 import caro.common.model.EndReason;
 import caro.common.model.Symbol;
 import caro.common.protocol.Command;
@@ -30,11 +33,13 @@ public class GameController {
     @FXML private Label turnLabel;
     @FXML private Label errorLabel;
     @FXML private Node chat;
+    @FXML private Button surrenderButton;
 
     private final GameModel model = new GameModel();
     private final BusSubscriptions subscriptions = new BusSubscriptions();
     private boolean dialogOpen;        // hộp thoại kết quả đang mở
     private boolean opponentGone;      // đối thủ đã rời phòng: không còn Chơi lại
+    private Dialog<Boolean> confirmDialog;   // hộp thoại xác nhận đầu hàng đang mở, null nếu không có
 
     @FXML
     public void initialize() {
@@ -61,6 +66,7 @@ public class GameController {
         turnLabel.textProperty().bind(Bindings.createStringBinding(
                 this::turnText, model.currentTurn, model.mySymbol, model.outcome));
         errorLabel.textProperty().bind(model.errorMessage);
+        surrenderButton.disableProperty().bind(model.outcome.isNotNull());   // hết ván thì không đầu hàng được
 
         // Tự hủy đăng ký khi màn hình bị thay, kể cả khi controller khác chuyển màn hình.
         subscriptions.on(Command.MOVED, this::handleMoved)
@@ -79,6 +85,25 @@ public class GameController {
         if (o != null) return "Kết thúc: " + ResultDialog.title(o.resultFor(model.mySymbol.get()));
         return model.isMyTurn() ? "Đến lượt bạn (" + model.currentTurn.get() + ")"
                 : "Lượt đối thủ (" + model.currentTurn.get() + ")";
+    }
+
+    /** Nút Đầu hàng: hỏi xác nhận, đồng ý mới gửi {@code SURRENDER}. */
+    @FXML
+    private void surrender() {
+        if (!canSurrender(model, confirmDialog != null)) return;
+        confirmDialog = SurrenderDialog.show(
+                boardCanvas.getScene() == null ? null : boardCanvas.getScene().getWindow(), this::onSurrenderAnswer);
+    }
+
+    private void onSurrenderAnswer(boolean confirmed) {
+        confirmDialog = null;
+        // Ván có thể đã kết thúc trong lúc hộp thoại mở (đối thủ đầu hàng/thoát): không gửi lệnh thừa.
+        if (confirmed && !model.isOver()) ClientSession.get().send(new Message(Command.SURRENDER.name()));
+    }
+
+    /** Chỉ đầu hàng được khi ván đang diễn ra và chưa có hộp thoại xác nhận nào đang mở. */
+    static boolean canSurrender(GameModel model, boolean confirmOpen) {
+        return !model.isOver() && !confirmOpen;
     }
 
     private void sendMove(int row, int col) {
@@ -170,6 +195,7 @@ public class GameController {
             EndReason reason = EndReason.valueOf(msg.arg(1));
             List<GameModel.Cell> cells = parseCells(msg.argCount() > 2 ? msg.arg(2) : "");
             model.finish(winner, reason, cells);
+            if (confirmDialog != null) confirmDialog.close();   // ván đã xong, không hỏi đầu hàng nữa
         } catch (IllegalArgumentException e) {   // gồm NumberFormatException
             System.err.println("[GameController] GAME_OVER sai định dạng: " + msg.format() + " (" + e.getMessage() + ")");
             return;
@@ -238,6 +264,7 @@ public class GameController {
 
     @FXML
     private void back() {
+        if (confirmDialog != null) confirmDialog.close();
         subscriptions.disposeAll();
         SceneManager.get().show(Screen.CONNECT);
     }

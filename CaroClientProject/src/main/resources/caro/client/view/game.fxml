@@ -20,6 +20,7 @@
             <Label fx:id="infoLabel" styleClass="info-label" wrapText="true"/>
             <Label fx:id="turnLabel" styleClass="turn-label" wrapText="true"/>
             <Label fx:id="errorLabel" styleClass="error-label" wrapText="true"/>
+            <Button fx:id="surrenderButton" text="Đầu hàng" onAction="#surrender" styleClass="surrender-button"/>
             <Button text="Về màn hình đầu" onAction="#back"/>
             <fx:include fx:id="chat" source="chat.fxml"/>
         </VBox>

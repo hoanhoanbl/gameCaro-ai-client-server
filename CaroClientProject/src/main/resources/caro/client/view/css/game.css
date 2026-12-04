@@ -4,3 +4,6 @@
 .info-label { -fx-font-size: 14px; -fx-text-fill: #4a5568; }
 .turn-label { -fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #2d3748; }
 .error-label { -fx-font-size: 13px; -fx-text-fill: #c53030; }
+.surrender-button { -fx-background-color: #e53e3e; -fx-text-fill: white; -fx-font-weight: bold; }
+.surrender-button:hover { -fx-background-color: #c53030; }
+.surrender-button:disabled { -fx-opacity: 0.45; }
