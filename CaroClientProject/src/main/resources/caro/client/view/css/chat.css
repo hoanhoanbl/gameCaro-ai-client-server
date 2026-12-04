@@ -1,1 +1,4 @@
 /* chat.css */
+.chat-title { -fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #2b6cb0; }
+.chat-list { -fx-background-color: white; -fx-border-color: #cbd5e0; -fx-font-size: 13px; }
+.chat-list .list-cell { -fx-text-fill: #2d3748; -fx-padding: 3 6 3 6; }

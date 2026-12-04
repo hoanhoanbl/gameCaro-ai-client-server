@@ -2,8 +2,13 @@
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
 
-<VBox xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+<VBox fx:id="chatRoot" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
       fx:controller="caro.client.controller.ChatController"
-      stylesheets="@css/base.css, @css/chat.css">
-    <Label text="Chat"/>
+      stylesheets="@css/base.css, @css/chat.css" spacing="6" styleClass="chat-root">
+    <Label text="Chat" styleClass="chat-title"/>
+    <ListView fx:id="chatList" prefHeight="200" styleClass="chat-list"/>
+    <HBox spacing="6">
+        <TextField fx:id="chatInput" promptText="Nhập tin nhắn…" onAction="#send" HBox.hgrow="ALWAYS"/>
+        <Button fx:id="chatSend" text="Gửi" onAction="#send"/>
+    </HBox>
 </VBox>
