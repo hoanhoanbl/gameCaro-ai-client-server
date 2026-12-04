@@ -7,6 +7,7 @@ import caro.server.messages.GameMessages;
 import caro.server.messages.LobbyMessages;
 import caro.server.model.bot.BotPlayer;
 import caro.server.model.game.GameSession;
+import caro.server.model.player.Player;
 import caro.server.model.player.PlayerRegistry;
 import caro.server.model.player.RemotePlayer;
 import caro.server.model.room.Room;
@@ -20,13 +21,13 @@ import java.util.Set;
  * Lệnh trong ván cờ (FE-10). Controller chỉ đọc tham số, tìm ván của người gửi rồi giao cho
  * {@link GameSession}; mọi luật (lượt, ô, biên, thắng/hòa) nằm trong {@code GameSession} (R7).
  *
- * <p>Hiện xử lý {@code MOVE} (2.H.1), {@code SURRENDER} (phía server của 3.H.4), {@code PLAY_BOT} (3.H.2)
- * và {@code BACK_TO_LOBBY} sau ván với máy (3.H.2).
- * TODO H: {@code REMATCH} và {@code BACK_TO_LOBBY} ván người–người (3.H.6), {@code CHAT} (2.H.5).
+ * <p>Hiện xử lý {@code MOVE} (2.H.1), {@code SURRENDER} (phía server của 3.H.4), {@code PLAY_BOT} (3.H.2),
+ * {@code REMATCH} và {@code BACK_TO_LOBBY} (3.H.6).
+ * TODO H: {@code CHAT} (2.H.5).
  */
 public class GameCommandController implements CommandController {
     private static final Set<Command> COMMANDS =
-            EnumSet.of(Command.MOVE, Command.SURRENDER, Command.PLAY_BOT, Command.BACK_TO_LOBBY);
+            EnumSet.of(Command.MOVE, Command.SURRENDER, Command.PLAY_BOT, Command.REMATCH, Command.BACK_TO_LOBBY);
     private static final int MIN_LEVEL = 1;
     private static final int MAX_LEVEL = 3;
 
@@ -53,6 +54,7 @@ public class GameCommandController implements CommandController {
             case MOVE -> move(from, msg);
             case SURRENDER -> surrender(from, msg);
             case PLAY_BOT -> playBot(from, msg);
+            case REMATCH -> rematch(from, msg);
             case BACK_TO_LOBBY -> backToLobby(from, msg);
             default -> from.send(ErrorMessages.error("BAD_MESSAGE", "Lệnh chưa được hỗ trợ: " + msg.command()));
         }
@@ -121,8 +123,29 @@ public class GameCommandController implements CommandController {
     }
 
     /**
-     * {@code BACK_TO_LOBBY}: rời ván với máy đã kết thúc. Khách nhận {@code BACK_TO_LOGIN} và trở lại chưa
-     * đăng nhập; người đã đăng nhập nhận {@code ROOM_LIST}. Ván người–người thuộc 3.H.6.
+     * {@code REMATCH}: chơi lại cùng phòng, đổi bên (xem {@link GameSession#handleRematch}). Không còn phòng
+     * (đối thủ đã rời hoặc rớt mạng) → {@code OPPONENT_GONE}.
+     */
+    private void rematch(RemotePlayer from, Message msg) {
+        if (msg.argCount() != 0) {
+            from.send(ErrorMessages.error("BAD_MESSAGE", "REMATCH không có tham số"));
+            return;
+        }
+        Room room = rooms.findRoomOf(from);
+        GameSession session = room != null ? room.getSession() : null;
+        if (session == null) {
+            from.send(ErrorMessages.error("OPPONENT_GONE", "Đối thủ đã rời phòng"));
+            return;
+        }
+        boolean wasFinished = session.isFinished();
+        session.handleRematch(from);
+        if (wasFinished && !session.isFinished()) room.setStatus(Room.Status.PLAYING);   // ván mới đã bắt đầu
+    }
+
+    /**
+     * {@code BACK_TO_LOBBY}: rời phòng sau khi ván kết thúc. Phòng bị xóa; đối thủ còn trong phòng người–người nhận
+     * {@code OPPONENT_LEFT_ROOM}. Khách nhận {@code BACK_TO_LOGIN} và trở lại chưa đăng nhập; người đã đăng nhập
+     * nhận {@code ROOM_LIST} (kể cả khi đối thủ đã rời trước nên phòng không còn).
      */
     private void backToLobby(RemotePlayer from, Message msg) {
         if (msg.argCount() != 0) {
@@ -131,19 +154,24 @@ public class GameCommandController implements CommandController {
         }
         Room room = rooms.findRoomOf(from);
         if (room == null) {
-            from.send(ErrorMessages.error("NO_GAME", "Bạn không ở trong ván nào"));
-            return;
-        }
-        if (!room.isVsBot()) {
-            from.send(ErrorMessages.error("BAD_MESSAGE", "Lệnh chưa được hỗ trợ cho ván người–người"));
+            if (from.isLoggedIn()) from.send(LobbyMessages.roomList(rooms.encodeRoomList()));
+            else from.send(ErrorMessages.error("NO_GAME", "Bạn không ở trong ván nào"));
             return;
         }
         GameSession session = room.getSession();
-        if (session != null && !session.isFinished()) {
+        if (session == null) {
+            from.send(ErrorMessages.error("NO_GAME", "Bạn không ở trong ván nào"));
+            return;
+        }
+        if (!session.isFinished()) {
             from.send(ErrorMessages.error("IN_GAME", "Ván chưa kết thúc"));
             return;
         }
         rooms.removeRoom(room.getId());
+        if (!room.isVsBot()) {
+            Player other = from.equals(room.getPlayerX()) ? room.getPlayerO() : room.getPlayerX();
+            if (other != null) other.send(GameMessages.opponentLeftRoom());
+        }
         if (from.isGuest()) {
             from.logout();
             from.send(GameMessages.backToLogin());

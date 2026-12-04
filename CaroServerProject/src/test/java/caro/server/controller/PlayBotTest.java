@@ -214,8 +214,16 @@ class PlayBotTest {
     }
 
     @Test
-    void backToLobbyWithoutGameIsNoGame() {
+    void loggedInBackToLobbyWithoutRoomGetsRoomList() {
         Client an = loggedIn("an");
+        send(an, "BACK_TO_LOBBY");
+        assertEquals("ROOM_LIST|", an.last());
+    }
+
+    @Test
+    void backToLobbyInWaitingRoomIsNoGame() {
+        Client an = loggedIn("an");
+        rooms.createRoom(an);
         send(an, "BACK_TO_LOBBY");
         assertTrue(an.last().startsWith("ERROR|NO_GAME|"));
     }
@@ -225,19 +233,6 @@ class PlayBotTest {
         Client an = loggedIn("an");
         send(an, "BACK_TO_LOBBY|x");
         assertTrue(an.last().startsWith("ERROR|BAD_MESSAGE|"));
-    }
-
-    @Test
-    void backToLobbyInHumanRoomIsNotYetSupported() {
-        Client an = loggedIn("an");
-        Client binh = loggedIn("binh");
-        Room room = rooms.createRoom(an);
-        rooms.startGame(room, binh);
-        send(an, "SURRENDER");
-        send(an, "BACK_TO_LOBBY");
-
-        assertTrue(an.last().startsWith("ERROR|BAD_MESSAGE|"));
-        assertNotNull(rooms.findRoomOf(an), "phòng người–người không bị xóa (3.H.6)");
     }
 
     @Test

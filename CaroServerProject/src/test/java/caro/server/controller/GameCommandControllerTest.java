@@ -66,7 +66,7 @@ class GameCommandControllerTest {
 
     @Test
     void handlesGameCommands() {
-        assertEquals(Set.of(Command.MOVE, Command.SURRENDER, Command.PLAY_BOT, Command.BACK_TO_LOBBY),
+        assertEquals(Set.of(Command.MOVE, Command.SURRENDER, Command.PLAY_BOT, Command.REMATCH, Command.BACK_TO_LOBBY),
                 controller.commands());
     }
 

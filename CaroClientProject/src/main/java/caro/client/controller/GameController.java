@@ -33,6 +33,8 @@ public class GameController {
 
     private final GameModel model = new GameModel();
     private final BusSubscriptions subscriptions = new BusSubscriptions();
+    private boolean dialogOpen;        // hộp thoại kết quả đang mở
+    private boolean opponentGone;      // đối thủ đã rời phòng: không còn Chơi lại
 
     @FXML
     public void initialize() {
@@ -64,6 +66,9 @@ public class GameController {
         subscriptions.on(Command.MOVED, this::handleMoved)
                 .on(Command.ERROR, this::handleError)
                 .on(Command.GAME_OVER, this::handleGameOver)
+                .on(Command.GAME_START, this::handleGameStart)
+                .on(Command.REMATCH_REQUESTED, this::handleRematchRequested)
+                .on(Command.OPPONENT_LEFT_ROOM, this::handleOpponentLeft)
                 .on(Command.BACK_TO_LOGIN, msg -> leaveTo(screenAfter(Command.BACK_TO_LOGIN, model.isOver())))
                 .on(Command.ROOM_LIST, msg -> leaveTo(screenAfter(Command.ROOM_LIST, model.isOver())))
                 .bindTo(boardCanvas);
@@ -100,6 +105,59 @@ public class GameController {
         String code = msg.argCount() > 0 ? msg.arg(0) : "";
         String text = msg.argCount() > 1 && !msg.arg(1).isBlank() ? msg.arg(1) : code;
         model.errorMessage.set(text.isEmpty() ? "Lỗi không xác định" : text);
+        if ("OPPONENT_GONE".equals(code)) opponentLeft();
+    }
+
+    /** {@code GAME_START|roomId|mySymbol|opponentName|firstSymbol} lần hai: chơi lại, đổi bên. */
+    private void handleGameStart(Message msg) {
+        GameInfo info;
+        try {
+            info = parseGameStart(msg);
+        } catch (IllegalArgumentException e) {
+            System.err.println("[GameController] GAME_START sai định dạng: " + msg.format() + " (" + e.getMessage() + ")");
+            return;
+        }
+        ClientSession.get().setCurrentGame(info);
+        opponentGone = false;
+        model.start(parseSymbol(info.mySymbol(), Symbol.X), info.opponentName(), parseSymbol(info.firstSymbol(), Symbol.X));
+    }
+
+    /** {@code REMATCH_REQUESTED|fromName}: đối thủ muốn chơi lại; mở lại hộp thoại để mình đồng ý. */
+    private void handleRematchRequested(Message msg) {
+        String from = msg.argCount() > 0 && !msg.arg(0).isBlank() ? msg.arg(0) : "Đối thủ";
+        model.errorMessage.set(from + " muốn chơi lại. Bấm \"Chơi lại\" để đồng ý.");
+        if (model.isOver()) showResultDialog();
+    }
+
+    /** {@code OPPONENT_LEFT_ROOM}: đối thủ đã về sảnh. */
+    private void handleOpponentLeft(Message msg) {
+        model.errorMessage.set("Đối thủ đã rời phòng.");
+        opponentLeft();
+    }
+
+    private void opponentLeft() {
+        opponentGone = true;
+        if (model.isOver() && !dialogOpen) showResultDialog();
+    }
+
+    /** Mở hộp thoại kết quả (không mở chồng hai hộp). */
+    private void showResultDialog() {
+        GameModel.Outcome o = model.outcome.get();
+        if (o == null || dialogOpen) return;
+        dialogOpen = true;
+        ResultDialog.show(boardCanvas.getScene() == null ? null : boardCanvas.getScene().getWindow(),
+                o.resultFor(model.mySymbol.get()), o.reason(), ClientSession.get().isGuest(), !opponentGone,
+                choice -> {
+                    dialogOpen = false;
+                    onResultChoice(choice);
+                });
+    }
+
+    /** {@code GAME_START|roomId|mySymbol|opponentName|firstSymbol} → {@link GameInfo}. */
+    static GameInfo parseGameStart(Message msg) {
+        if (msg.argCount() != 4) throw new IllegalArgumentException("cần 4 tham số");
+        String opponent = msg.arg(2);
+        return new GameInfo(msg.arg(0), msg.arg(1), opponent, msg.arg(3), "BOT".equalsIgnoreCase(opponent));
     }
 
     /** {@code GAME_OVER|winner|reason|cells}: winner = X/O/DRAW, cells = {@code r,c;r,c;…} (có thể rỗng). */
@@ -117,9 +175,7 @@ public class GameController {
             return;
         }
 
-        GameModel.Outcome o = model.outcome.get();
-        ResultDialog.show(boardCanvas.getScene() == null ? null : boardCanvas.getScene().getWindow(),
-                o.resultFor(model.mySymbol.get()), o.reason(), ClientSession.get().isGuest(), this::onResultChoice);
+        showResultDialog();
     }
 
     /**
@@ -128,7 +184,10 @@ public class GameController {
      */
     private void onResultChoice(ResultDialog.Choice choice) {
         switch (choice) {
-            case REMATCH -> ClientSession.get().send(new Message(Command.REMATCH.name()));
+            case REMATCH -> {
+                model.errorMessage.set("Đã gửi yêu cầu chơi lại, đang chờ đối thủ…");
+                ClientSession.get().send(new Message(Command.REMATCH.name()));
+            }
             case LEAVE -> ClientSession.get().send(new Message(Command.BACK_TO_LOBBY.name()));
             case CLOSE -> { }
         }
