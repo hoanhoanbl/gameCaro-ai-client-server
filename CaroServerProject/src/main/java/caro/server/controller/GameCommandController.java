@@ -3,8 +3,13 @@ package caro.server.controller;
 import caro.common.protocol.Command;
 import caro.common.protocol.Message;
 import caro.server.messages.ErrorMessages;
+import caro.server.messages.GameMessages;
+import caro.server.messages.LobbyMessages;
+import caro.server.model.bot.BotPlayer;
 import caro.server.model.game.GameSession;
+import caro.server.model.player.PlayerRegistry;
 import caro.server.model.player.RemotePlayer;
+import caro.server.model.room.Room;
 import caro.server.model.room.RoomManager;
 
 import java.util.EnumSet;
@@ -15,16 +20,28 @@ import java.util.Set;
  * Lệnh trong ván cờ (FE-10). Controller chỉ đọc tham số, tìm ván của người gửi rồi giao cho
  * {@link GameSession}; mọi luật (lượt, ô, biên, thắng/hòa) nằm trong {@code GameSession} (R7).
  *
- * <p>Hiện xử lý {@code MOVE} (2.H.1) và {@code SURRENDER} (phía server của 3.H.4).
- * TODO H: {@code PLAY_BOT} (3.H.2), {@code REMATCH} / {@code BACK_TO_LOBBY} (3.H.6), {@code CHAT} (2.H.5).
+ * <p>Hiện xử lý {@code MOVE} (2.H.1), {@code SURRENDER} (phía server của 3.H.4), {@code PLAY_BOT} (3.H.2)
+ * và {@code BACK_TO_LOBBY} sau ván với máy (3.H.2).
+ * TODO H: {@code REMATCH} và {@code BACK_TO_LOBBY} ván người–người (3.H.6), {@code CHAT} (2.H.5).
  */
 public class GameCommandController implements CommandController {
-    private static final Set<Command> COMMANDS = EnumSet.of(Command.MOVE, Command.SURRENDER);
+    private static final Set<Command> COMMANDS =
+            EnumSet.of(Command.MOVE, Command.SURRENDER, Command.PLAY_BOT, Command.BACK_TO_LOBBY);
+    private static final int MIN_LEVEL = 1;
+    private static final int MAX_LEVEL = 3;
 
     private final RoomManager rooms;
+    private final PlayerRegistry registry;
 
+    /** Dùng bộ cấp tên khách riêng (chưa nối với registry của dispatcher). */
     public GameCommandController(RoomManager rooms) {
+        this(rooms, new PlayerRegistry());
+    }
+
+    /** @param registry nơi cấp tên {@code Khách-<số>} cho người chơi với máy mà chưa đăng nhập */
+    public GameCommandController(RoomManager rooms, PlayerRegistry registry) {
         this.rooms = Objects.requireNonNull(rooms, "rooms");
+        this.registry = Objects.requireNonNull(registry, "registry");
     }
 
     @Override
@@ -35,6 +52,8 @@ public class GameCommandController implements CommandController {
         switch (Command.valueOf(msg.command())) {
             case MOVE -> move(from, msg);
             case SURRENDER -> surrender(from, msg);
+            case PLAY_BOT -> playBot(from, msg);
+            case BACK_TO_LOBBY -> backToLobby(from, msg);
             default -> from.send(ErrorMessages.error("BAD_MESSAGE", "Lệnh chưa được hỗ trợ: " + msg.command()));
         }
     }
@@ -65,6 +84,72 @@ public class GameCommandController implements CommandController {
         }
         GameSession session = sessionOf(from);
         if (session != null) session.handleSurrender(from);
+    }
+
+    /** {@code PLAY_BOT|level}: người đăng nhập (ở sảnh) hoặc khách bắt đầu ván với máy, người gửi cầm X. */
+    private void playBot(RemotePlayer from, Message msg) {
+        if (msg.argCount() != 1) {
+            from.send(ErrorMessages.error("BAD_MESSAGE", "PLAY_BOT|level"));
+            return;
+        }
+        int level;
+        try {
+            level = Integer.parseInt(msg.arg(0).trim());
+        } catch (NumberFormatException e) {
+            level = 0;
+        }
+        if (level < MIN_LEVEL || level > MAX_LEVEL) {
+            from.send(ErrorMessages.error("INVALID_LEVEL", "Mức độ phải từ " + MIN_LEVEL + " đến " + MAX_LEVEL));
+            return;
+        }
+        if (rooms.findRoomOf(from) != null || rooms.findSessionOf(from) != null) {
+            from.send(ErrorMessages.error("ALREADY_IN_GAME", "Bạn đang ở trong một phòng hoặc ván"));
+            return;
+        }
+
+        boolean newGuest = from.getName() == null;
+        if (newGuest) from.enterAsGuest(registry.nextGuestName());
+        try {
+            BotPlayer bot = new BotPlayer(level);
+            Room room = rooms.createBotRoom(from, bot, level);
+            bot.attach(room.getSession());
+        } catch (RuntimeException e) {
+            if (newGuest) from.logout();
+            System.out.println("[SERVER] Không tạo được ván với máy: " + e);
+            from.send(ErrorMessages.error("SERVER_ERROR", "Không tạo được ván với máy"));
+        }
+    }
+
+    /**
+     * {@code BACK_TO_LOBBY}: rời ván với máy đã kết thúc. Khách nhận {@code BACK_TO_LOGIN} và trở lại chưa
+     * đăng nhập; người đã đăng nhập nhận {@code ROOM_LIST}. Ván người–người thuộc 3.H.6.
+     */
+    private void backToLobby(RemotePlayer from, Message msg) {
+        if (msg.argCount() != 0) {
+            from.send(ErrorMessages.error("BAD_MESSAGE", "BACK_TO_LOBBY không có tham số"));
+            return;
+        }
+        Room room = rooms.findRoomOf(from);
+        if (room == null) {
+            from.send(ErrorMessages.error("NO_GAME", "Bạn không ở trong ván nào"));
+            return;
+        }
+        if (!room.isVsBot()) {
+            from.send(ErrorMessages.error("BAD_MESSAGE", "Lệnh chưa được hỗ trợ cho ván người–người"));
+            return;
+        }
+        GameSession session = room.getSession();
+        if (session != null && !session.isFinished()) {
+            from.send(ErrorMessages.error("IN_GAME", "Ván chưa kết thúc"));
+            return;
+        }
+        rooms.removeRoom(room.getId());
+        if (from.isGuest()) {
+            from.logout();
+            from.send(GameMessages.backToLogin());
+        } else {
+            from.send(LobbyMessages.roomList(rooms.encodeRoomList()));
+        }
     }
 
     /** Ván của người gửi, hoặc null (đã gửi {@code ERROR|NO_GAME}). */
