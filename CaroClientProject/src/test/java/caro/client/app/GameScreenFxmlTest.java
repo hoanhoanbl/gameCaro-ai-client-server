@@ -4,6 +4,7 @@ import javafx.application.Platform;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
+import javafx.scene.control.TextField;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -33,7 +34,31 @@ class GameScreenFxmlTest {
     }
 
     @Test
+    void chatBoxIsEmbeddedWithInputAndSendButton() throws Exception {
+        Node root = loadGame();
+        Node input = root.lookup("#chatInput");
+        assertNotNull(input, "thiếu ô nhập chat");
+        assertInstanceOf(TextField.class, input);
+        assertNotNull(((TextField) input).getOnAction(), "ô nhập chưa nối Enter → gửi");
+        Button send = assertInstanceOf(Button.class, root.lookup("#chatSend"));
+        assertEquals("Gửi", send.getText());
+        assertNotNull(send.getOnAction(), "nút Gửi chưa nối handler");
+        assertNotNull(root.lookup("#chatList"), "thiếu danh sách tin");
+    }
+
+    @Test
     void surrenderButtonExistsAndIsEnabled() throws Exception {
+        Node root = loadGame();
+
+        Node node = root.lookup("#surrenderButton");
+        assertNotNull(node, "thiếu nút Đầu hàng");
+        Button button = assertInstanceOf(Button.class, node);
+        assertEquals("Đầu hàng", button.getText());
+        assertFalse(button.isDisabled(), "ván mới bắt đầu thì nút phải dùng được");
+        assertNotNull(button.getOnAction(), "nút chưa nối handler");
+    }
+
+    private static Node loadGame() throws Exception {
         assumeTrue(fxAvailable, "không có JavaFX");
         URL url = GameScreenFxmlTest.class.getResource("/caro/client/view/game.fxml");
         assertNotNull(url);
@@ -45,12 +70,6 @@ class GameScreenFxmlTest {
         });
         assertTrue(done.await(5, TimeUnit.SECONDS));
         if (err.get() != null) fail("Không nạp được game.fxml: " + err.get(), err.get());
-
-        Node node = root.get().lookup("#surrenderButton");
-        assertNotNull(node, "thiếu nút Đầu hàng");
-        Button button = assertInstanceOf(Button.class, node);
-        assertEquals("Đầu hàng", button.getText());
-        assertFalse(button.isDisabled(), "ván mới bắt đầu thì nút phải dùng được");
-        assertNotNull(button.getOnAction(), "nút chưa nối handler");
+        return root.get();
     }
 }

@@ -22,12 +22,12 @@ import java.util.Set;
  * {@link GameSession}; mọi luật (lượt, ô, biên, thắng/hòa) nằm trong {@code GameSession} (R7).
  *
  * <p>Hiện xử lý {@code MOVE} (2.H.1), {@code SURRENDER} (phía server của 3.H.4), {@code PLAY_BOT} (3.H.2),
- * {@code REMATCH} và {@code BACK_TO_LOBBY} (3.H.6).
- * TODO H: {@code CHAT} (2.H.5).
+ * {@code REMATCH} và {@code BACK_TO_LOBBY} (3.H.6), {@code CHAT} (2.H.5).
  */
 public class GameCommandController implements CommandController {
     private static final Set<Command> COMMANDS =
-            EnumSet.of(Command.MOVE, Command.SURRENDER, Command.PLAY_BOT, Command.REMATCH, Command.BACK_TO_LOBBY);
+            EnumSet.of(Command.MOVE, Command.SURRENDER, Command.PLAY_BOT, Command.REMATCH, Command.BACK_TO_LOBBY,
+                    Command.CHAT);
     private static final int MIN_LEVEL = 1;
     private static final int MAX_LEVEL = 3;
 
@@ -56,6 +56,7 @@ public class GameCommandController implements CommandController {
             case PLAY_BOT -> playBot(from, msg);
             case REMATCH -> rematch(from, msg);
             case BACK_TO_LOBBY -> backToLobby(from, msg);
+            case CHAT -> chat(from, msg);
             default -> from.send(ErrorMessages.error("BAD_MESSAGE", "Lệnh chưa được hỗ trợ: " + msg.command()));
         }
     }
@@ -177,6 +178,33 @@ public class GameCommandController implements CommandController {
             from.send(GameMessages.backToLogin());
         } else {
             from.send(LobbyMessages.roomList(rooms.encodeRoomList()));
+        }
+    }
+
+    /**
+     * {@code CHAT|text}: gửi {@code CHAT_MSG|from|text} cho mọi người trong phòng, kể cả người gửi. Không ở phòng nào
+     * hoặc phòng đấu máy → {@code NOT_IN_ROOM}; tin rỗng → {@code BAD_MESSAGE}. Client lạ không thay {@code |}
+     * thì các tham số được ghép lại bằng {@code /} để tin vẫn đến và giao thức không bị lệch.
+     */
+    private void chat(RemotePlayer from, Message msg) {
+        StringBuilder joined = new StringBuilder();
+        for (int i = 0; i < msg.argCount(); i++) {
+            if (i > 0) joined.append('/');
+            joined.append(msg.arg(i));
+        }
+        String text = joined.toString().trim();
+        if (text.isEmpty()) {
+            from.send(ErrorMessages.error("BAD_MESSAGE", "CHAT|text, tin không được rỗng"));
+            return;
+        }
+        Room room = rooms.findRoomOf(from);
+        if (room == null || room.isVsBot()) {
+            from.send(ErrorMessages.error("NOT_IN_ROOM", "Bạn không ở trong phòng có người chơi khác"));
+            return;
+        }
+        Message out = GameMessages.chatMsg(from.getName(), text);
+        for (Player p : new Player[] { room.getPlayerX(), room.getPlayerO() }) {
+            if (p != null && !p.isBot()) p.send(out);
         }
     }
 
