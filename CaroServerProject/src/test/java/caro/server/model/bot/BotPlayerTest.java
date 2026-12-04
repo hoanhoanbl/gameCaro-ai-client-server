@@ -36,19 +36,19 @@ class BotPlayerTest {
     }
 
     private Human human;
-    private final List<Integer> depths = new ArrayList<>();
+    private final List<Integer> levels = new ArrayList<>();
     private final List<Symbol> symbols = new ArrayList<>();
 
     @BeforeEach
     void setUp() {
         human = new Human("an");
-        depths.clear();
+        levels.clear();
         symbols.clear();
     }
 
     private BotPlayer.MoveFinder fixed(int row, int col) {
-        return (board, me, depth) -> {
-            depths.add(depth);
+        return (board, me, level) -> {
+            levels.add(level);
             symbols.add(me);
             return new int[] { row, col };
         };
@@ -63,13 +63,6 @@ class BotPlayerTest {
     }
 
     @Test
-    void depthForLevels() {
-        assertEquals(1, BotPlayer.depthFor(1));
-        assertEquals(2, BotPlayer.depthFor(2));
-        assertEquals(2, BotPlayer.depthFor(3));
-    }
-
-    @Test
     void identity() {
         BotPlayer bot = new BotPlayer(2);
         assertEquals("BOT", bot.getName());
@@ -79,12 +72,21 @@ class BotPlayerTest {
     }
 
     @Test
+    void finderReceivesBotLevel() {
+        BotPlayer bot = new BotPlayer(3, queue::add, fixed(6, 8));
+        GameSession session = startVsBot(bot);
+        session.handleMove(human, 7, 7);
+        runAll();
+        assertEquals(List.of(3), levels);
+    }
+
+    @Test
     void botDoesNotMoveBeforeItsTurn() {
         BotPlayer bot = new BotPlayer(1, queue::add, fixed(3, 3));
         GameSession session = startVsBot(bot);
         runAll();
         assertEquals(0, session.moveCount());
-        assertTrue(depths.isEmpty());
+        assertTrue(levels.isEmpty());
     }
 
     @Test
@@ -98,7 +100,7 @@ class BotPlayerTest {
         assertEquals(2, session.moveCount());
         assertEquals(Symbol.O, session.boardSnapshot().get(6, 8));
         assertTrue(human.got("MOVED|O|6|8|X"));
-        assertEquals(List.of(2), depths);
+        assertEquals(List.of(2), levels);
         assertEquals(List.of(Symbol.O), symbols);
         assertEquals(Symbol.X, session.currentTurn());
     }
@@ -128,7 +130,7 @@ class BotPlayerTest {
 
         assertTrue(session.isFinished());
         assertEquals(1, session.moveCount());
-        assertTrue(depths.isEmpty());
+        assertTrue(levels.isEmpty());
     }
 
     @Test
@@ -141,7 +143,7 @@ class BotPlayerTest {
         bot.send(new Message("GAME_START", "B1", "O", "an", "X"));
         assertEquals(1, queue.size());
         runAll();
-        assertEquals(1, depths.size());
+        assertEquals(1, levels.size());
     }
 
     @Test

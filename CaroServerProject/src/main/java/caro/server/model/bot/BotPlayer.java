@@ -7,6 +7,7 @@ import caro.server.model.game.GameSession;
 import caro.server.model.player.Player;
 
 import java.util.List;
+import java.util.Random;
 import java.util.concurrent.Executor;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -20,10 +21,10 @@ import java.util.concurrent.atomic.AtomicBoolean;
 public class BotPlayer implements Player {
     public static final String NAME = "BOT";
 
-    /** Tìm nước đi cho {@code me} trên {@code board} (được phép sửa bàn nhưng phải trả lại như cũ). */
+    /** Tìm nước đi cho {@code me} ở mức khó {@code level} trên {@code board} (phải trả bàn lại như cũ). */
     @FunctionalInterface
     public interface MoveFinder {
-        int[] find(Board board, Symbol me, int depth);
+        int[] find(Board board, Symbol me, int level);
     }
 
     private final int level;
@@ -33,7 +34,7 @@ public class BotPlayer implements Player {
     private volatile GameSession session;
 
     public BotPlayer(int level) {
-        this(level, BotExecutor.POOL, new AIEngine()::bestMove);
+        this(level, BotExecutor.POOL, levelFinder(new AIEngine(), new Random()));
     }
 
     BotPlayer(int level, Executor executor, MoveFinder finder) {
@@ -44,11 +45,10 @@ public class BotPlayer implements Player {
 
     public int getLevel() { return level; }
 
-    /**
-     * Độ sâu tìm kiếm theo mức. Tạm thời 1/2/2: minimax chưa có Alpha-Beta nên độ sâu 3 quá chậm;
-     * 3.H.1 và 3.H.3 sẽ thay bảng này.
-     */
-    public static int depthFor(int level) { return level <= 1 ? 1 : 2; }
+    /** Bộ chọn nước mặc định: {@link AIEngine#moveForLevel} (mức 1 ngẫu nhiên bằng {@code rnd}). */
+    static MoveFinder levelFinder(AIEngine engine, Random rnd) {
+        return (board, me, level) -> engine.moveForLevel(board, me, level, rnd);
+    }
 
     /** Gắn ván của bot (gọi ngay sau khi tạo phòng). Nếu đã tới lượt bot thì đánh luôn. */
     public void attach(GameSession session) {
@@ -96,7 +96,7 @@ public class BotPlayer implements Player {
         Symbol me = s.symbolOf(this);
         int[] move;
         try {
-            move = finder.find(s.boardSnapshot(), me, depthFor(level));
+            move = finder.find(s.boardSnapshot(), me, level);
         } catch (RuntimeException e) {
             System.out.println("[BOT] AIEngine lỗi, đánh ô ứng viên đầu tiên: " + e);
             List<int[]> candidates = MoveGenerator.candidates(s.boardSnapshot());
