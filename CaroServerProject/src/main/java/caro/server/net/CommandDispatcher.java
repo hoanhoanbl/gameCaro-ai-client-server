@@ -8,6 +8,8 @@ import caro.server.messages.ErrorMessages;
 import caro.server.messages.LobbyMessages;
 import caro.server.model.auth.AuthService;
 import caro.server.model.auth.AuthService.AuthException;
+import caro.server.model.dao.MatchDao;
+import caro.server.model.dao.MatchDao.PlayerStats;
 import caro.server.model.dao.PlayerDao.PlayerRecord;
 import caro.server.model.game.GameSession;
 import caro.server.model.player.PlayerRegistry;
@@ -15,6 +17,7 @@ import caro.server.model.player.RemotePlayer;
 import caro.server.model.room.Room;
 import caro.server.model.room.RoomManager;
 
+import java.sql.SQLException;
 import java.util.EnumMap;
 import java.util.Map;
 import java.util.Objects;
@@ -24,12 +27,18 @@ public class CommandDispatcher {
     private final AuthService auth;
     private final RoomManager rooms;
     private final PlayerRegistry registry;
+    private final MatchDao matchDao;
     private final Map<Command, CommandController> controllers = new EnumMap<>(Command.class);
 
     public CommandDispatcher(AuthService auth, RoomManager rooms, PlayerRegistry registry) {
+        this(auth, rooms, registry, null);
+    }
+
+    public CommandDispatcher(AuthService auth, RoomManager rooms, PlayerRegistry registry, MatchDao matchDao) {
         this.auth = auth;
         this.rooms = Objects.requireNonNull(rooms, "rooms");
         this.registry = Objects.requireNonNull(registry, "registry");
+        this.matchDao = matchDao;
     }
 
     /** @return false nếu server nên đóng kết nối (lệnh QUIT). */
@@ -105,7 +114,15 @@ public class CommandDispatcher {
             PlayerRecord record = auth.authenticate(msg.arg(0), msg.arg(1));
             p.login(record.username());
             registry.add(p);
-            p.send(AuthMessages.welcome(record.username(), record.email()));
+            PlayerStats stats = new PlayerStats(0, 0, 0);
+            if (matchDao != null) {
+                try {
+                    stats = matchDao.getStats(record.id());
+                } catch (SQLException e) {
+                    System.out.println("[DB] Không đọc được thống kê cho " + record.username() + ": " + e.getMessage());
+                }
+            }
+            p.send(AuthMessages.welcome(record.username(), record.email(), stats.wins(), stats.losses(), stats.draws()));
             p.send(LobbyMessages.roomList(rooms.encodeRoomList()));
             System.out.println("[AUTH] Đăng nhập: " + record.username());
         } catch (AuthException e) {

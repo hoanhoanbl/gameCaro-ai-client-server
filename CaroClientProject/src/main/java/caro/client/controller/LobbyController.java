@@ -29,6 +29,10 @@ public class LobbyController {
     @FXML private TableColumn<RoomInfo, String> statusCol;
     @FXML private ComboBox<String> difficultyComboBox;
     @FXML private Label messageLabel;
+    @FXML private Label winsLabel;
+    @FXML private Label lossesLabel;
+    @FXML private Label drawsLabel;
+    @FXML private Label totalMatchesLabel;
 
     private final LobbyModel lobbyModel = new LobbyModel();
 
@@ -45,6 +49,10 @@ public class LobbyController {
         if (user != null) {
             String emailStr = (user.getEmail() != null && !user.getEmail().isBlank()) ? " (" + user.getEmail() + ")" : "";
             welcomeLabel.setText("Xin chào: " + user.getName() + emailStr + (session.isGuest() ? " [Khách]" : ""));
+            winsLabel.setText(String.valueOf(user.getWins()));
+            lossesLabel.setText(String.valueOf(user.getLosses()));
+            drawsLabel.setText(String.valueOf(user.getDraws()));
+            totalMatchesLabel.setText(user.getTotalMatches() + " trận");
         } else if (session.playerName() != null) {
             welcomeLabel.setText("Xin chào: " + session.playerName() + (session.isGuest() ? " [Khách]" : ""));
         }

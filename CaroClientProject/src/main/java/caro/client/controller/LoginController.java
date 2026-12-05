@@ -174,13 +174,25 @@ public class LoginController {
     private void onWelcome(Message msg) {
         String username = msg.arg(0);
         String email = msg.argCount() > 1 ? msg.arg(1) : "";
+        int wins = msg.argCount() > 2 ? parseIntSafe(msg.arg(2)) : 0;
+        int losses = msg.argCount() > 3 ? parseIntSafe(msg.arg(3)) : 0;
+        int draws = msg.argCount() > 4 ? parseIntSafe(msg.arg(4)) : 0;
         // Không giữ mật khẩu trong bộ nhớ sau khi đăng nhập.
         User user = new User(username, null, email);
+        user.setStats(wins, losses, draws);
         ClientSession.get().setUser(user);
         passwordField.clear();
         ClientSession.get().setGuest(false);
 
         SceneManager.get().show(Screen.LOBBY);
+    }
+
+    private static int parseIntSafe(String s) {
+        try {
+            return Integer.parseInt(s.trim());
+        } catch (NumberFormatException | NullPointerException e) {
+            return 0;
+        }
     }
 
     private void onRegistered(Message msg) {

@@ -73,6 +73,28 @@
             <Button text="🤖 Bắt đầu chơi với máy" onAction="#handlePlayWithBot" maxWidth="Infinity"
                     style="-fx-pref-height: 42px; -fx-background-color: #805ad5; -fx-text-fill: white; -fx-font-weight: bold; -fx-font-size: 14px; -fx-cursor: hand; -fx-background-radius: 6;"/>
 
+            <!-- Thống kê cá nhân (FE-21) -->
+            <VBox spacing="8" style="-fx-background-color: #f7fafc; -fx-padding: 12; -fx-background-radius: 8; -fx-border-color: #e2e8f0; -fx-border-radius: 8;">
+                <HBox alignment="CENTER_LEFT">
+                    <Label text="📊 Thống kê cá nhân" style="-fx-font-weight: bold; -fx-text-fill: #2d3748; -fx-font-size: 13px;" HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
+                    <Label fx:id="totalMatchesLabel" text="0 trận" style="-fx-font-size: 12px; -fx-text-fill: #718096;"/>
+                </HBox>
+                <HBox spacing="8" alignment="CENTER">
+                    <VBox alignment="CENTER" HBox.hgrow="ALWAYS" style="-fx-background-color: #f0fff4; -fx-padding: 8 4; -fx-background-radius: 6; -fx-border-color: #c6f6d5; -fx-border-radius: 6;">
+                        <Label fx:id="winsLabel" text="0" style="-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #2f855a;"/>
+                        <Label text="Thắng" style="-fx-font-size: 11px; -fx-text-fill: #276749;"/>
+                    </VBox>
+                    <VBox alignment="CENTER" HBox.hgrow="ALWAYS" style="-fx-background-color: #fff5f5; -fx-padding: 8 4; -fx-background-radius: 6; -fx-border-color: #fed7d7; -fx-border-radius: 6;">
+                        <Label fx:id="lossesLabel" text="0" style="-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #c53030;"/>
+                        <Label text="Thua" style="-fx-font-size: 11px; -fx-text-fill: #9b2c2c;"/>
+                    </VBox>
+                    <VBox alignment="CENTER" HBox.hgrow="ALWAYS" style="-fx-background-color: #edf2f7; -fx-padding: 8 4; -fx-background-radius: 6; -fx-border-color: #cbd5e0; -fx-border-radius: 6;">
+                        <Label fx:id="drawsLabel" text="0" style="-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #4a5568;"/>
+                        <Label text="Hòa" style="-fx-font-size: 11px; -fx-text-fill: #4a5568;"/>
+                    </VBox>
+                </HBox>
+            </VBox>
+
             <Region VBox.vgrow="ALWAYS"/>
 
             <!-- Khung thông báo trạng thái phía dưới -->
