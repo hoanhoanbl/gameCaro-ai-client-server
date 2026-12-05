@@ -10,6 +10,7 @@ import caro.server.model.player.PlayerRegistry;
 import caro.server.model.room.RoomManager;
 import caro.server.net.ClientHandler;
 import caro.server.net.CommandDispatcher;
+import caro.server.net.DiscoveryResponder;
 
 import java.io.IOException;
 import java.net.ServerSocket;
@@ -30,6 +31,10 @@ public class CaroServer {
         CommandDispatcher dispatcher = new CommandDispatcher(auth, rooms, registry);
         dispatcher.register(new GameCommandController(rooms));
         dispatcher.register(new LobbyCommandController(rooms, registry));
+
+        Thread udpThread = new Thread(new DiscoveryResponder(config.port), "CaroServer-UDP-Discovery");
+        udpThread.setDaemon(true);
+        udpThread.start();
 
         try (ServerSocket server = new ServerSocket(config.port)) {
             System.out.println("[SERVER] Đang lắng nghe cổng " + config.port + "...");
