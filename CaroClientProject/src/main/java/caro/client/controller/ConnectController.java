@@ -8,6 +8,10 @@ import javafx.scene.control.TextField;
 import caro.client.app.SceneManager;
 import caro.client.app.Screen;
 import caro.client.net.NetworkClient;
+import caro.client.net.ServerDiscovery;
+import caro.client.net.ServerDiscovery.DiscoveredServer;
+
+import java.util.Optional;
 
 public class ConnectController {
 
@@ -15,6 +19,7 @@ public class ConnectController {
     @FXML private TextField portField;
     @FXML private Label statusLabel;
     @FXML private Button connectButton;
+    @FXML private Button discoverButton;
 
     @FXML
     public void initialize() {
@@ -44,6 +49,7 @@ public class ConnectController {
 
         showStatus("#3182ce", "Đang kết nối tới " + host + ":" + port + "...");
         connectButton.setDisable(true);
+        if (discoverButton != null) discoverButton.setDisable(true);
 
         // connect có thể chặn tới 3 giây: chạy trên luồng nền để giao diện không bị treo.
         String h = host;
@@ -57,11 +63,39 @@ public class ConnectController {
 
     private void onConnectResult(boolean ok) {
         connectButton.setDisable(false);
+        if (discoverButton != null) discoverButton.setDisable(false);
         if (ok) {
             showStatus("#38a169", "Kết nối thành công!");
             SceneManager.get().show(Screen.LOGIN);
         } else {
             showStatus("#e53e3e", "Không thể kết nối tới server. Vui lòng kiểm tra CaroServer!");
+        }
+    }
+
+    @FXML
+    private void handleDiscover() {
+        showStatus("#3182ce", "Đang tìm CaroServer trong mạng LAN (tối đa 3 giây)...");
+        connectButton.setDisable(true);
+        if (discoverButton != null) discoverButton.setDisable(true);
+
+        Thread t = new Thread(() -> {
+            Optional<DiscoveredServer> found = ServerDiscovery.discover();
+            Platform.runLater(() -> onDiscoverResult(found));
+        }, "CaroClient-Discover");
+        t.setDaemon(true);
+        t.start();
+    }
+
+    private void onDiscoverResult(Optional<DiscoveredServer> found) {
+        connectButton.setDisable(false);
+        if (discoverButton != null) discoverButton.setDisable(false);
+        if (found.isPresent()) {
+            DiscoveredServer s = found.get();
+            hostField.setText(s.host());
+            portField.setText(String.valueOf(s.port()));
+            showStatus("#38a169", "Đã tìm thấy server '" + s.serverName() + "' tại " + s.host() + ":" + s.port() + "!");
+        } else {
+            showStatus("#dd6b20", "Không tìm thấy server nào trong mạng LAN. Vui lòng nhập IP thủ công!");
         }
     }
 

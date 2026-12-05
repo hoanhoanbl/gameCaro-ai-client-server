@@ -35,6 +35,9 @@
         <Button fx:id="connectButton" text="Kết nối Server" onAction="#handleConnect" maxWidth="Infinity"
                 style="-fx-pref-height: 42px; -fx-background-color: #3182ce; -fx-text-fill: white; -fx-font-size: 15px; -fx-font-weight: bold; -fx-cursor: hand; -fx-background-radius: 6;"/>
 
+        <Button fx:id="discoverButton" text="🔍 Tìm server trong LAN (UDP)" onAction="#handleDiscover" maxWidth="Infinity"
+                style="-fx-pref-height: 38px; -fx-background-color: #edf2f7; -fx-text-fill: #2d3748; -fx-font-size: 14px; -fx-font-weight: bold; -fx-cursor: hand; -fx-background-radius: 6;"/>
+
         <Button text="Màn hình kế tiếp (Bỏ qua)" onAction="#next" maxWidth="Infinity"
                 style="-fx-pref-height: 34px; -fx-background-color: transparent; -fx-text-fill: #718096; -fx-cursor: hand; -fx-underline: true;"/>
     </VBox>
