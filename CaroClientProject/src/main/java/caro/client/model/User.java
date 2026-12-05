@@ -4,6 +4,9 @@ public class User {
     private String name;
     private String password;
     private String email;
+    private int wins;
+    private int losses;
+    private int draws;
 
     public User() {
     }
@@ -45,5 +48,16 @@ public class User {
 
     public void setEmail(String email) {
         this.email = email;
+    }
+
+    public int getWins() { return wins; }
+    public int getLosses() { return losses; }
+    public int getDraws() { return draws; }
+    public int getTotalMatches() { return wins + losses + draws; }
+
+    public void setStats(int wins, int losses, int draws) {
+        this.wins = wins;
+        this.losses = losses;
+        this.draws = draws;
     }
 }

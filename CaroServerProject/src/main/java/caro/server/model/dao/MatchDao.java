@@ -2,15 +2,21 @@ package caro.server.model.dao;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
+import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.sql.Types;
 import java.time.Instant;
 
 /**
- * Truy cập bảng {@code matches} trong MySQL (FE-20).
+ * Truy cập bảng {@code matches} trong MySQL (FE-20, FE-21).
  */
 public class MatchDao {
+    /** Thống kê cá nhân (thắng / thua / hòa) tính trực tiếp từ bảng {@code matches} (FE-21). */
+    public record PlayerStats(int wins, int losses, int draws) {
+        public int total() { return wins + losses + draws; }
+    }
+
     private final Database db;
 
     public MatchDao(Database db) {
@@ -55,6 +61,30 @@ public class MatchDao {
             ps.setTimestamp(8, Timestamp.from(startedAt != null ? startedAt : Instant.now()));
             ps.setTimestamp(9, Timestamp.from(endedAt != null ? endedAt : Instant.now()));
             ps.executeUpdate();
+        }
+    }
+
+    /**
+     * Truy vấn tổng số trận thắng, thua, hòa của một người chơi từ bảng {@code matches} (FE-21).
+     */
+    public PlayerStats getStats(int playerId) throws SQLException {
+        if (db == null) return new PlayerStats(0, 0, 0);
+        String sql = """
+                SELECT
+                    COALESCE(SUM(CASE WHEN (player_x_id = ? AND winner = 'X') OR (player_o_id = ? AND winner = 'O') THEN 1 ELSE 0 END), 0) AS wins,
+                    COALESCE(SUM(CASE WHEN (player_x_id = ? AND winner = 'O') OR (player_o_id = ? AND winner = 'X') THEN 1 ELSE 0 END), 0) AS losses,
+                    COALESCE(SUM(CASE WHEN winner = 'DRAW' THEN 1 ELSE 0 END), 0) AS draws
+                FROM matches
+                WHERE player_x_id = ? OR player_o_id = ?
+                """;
+        try (Connection c = db.getConnection(); PreparedStatement ps = c.prepareStatement(sql)) {
+            for (int i = 1; i <= 6; i++) {
+                ps.setInt(i, playerId);
+            }
+            try (ResultSet rs = ps.executeQuery()) {
+                if (!rs.next()) return new PlayerStats(0, 0, 0);
+                return new PlayerStats(rs.getInt("wins"), rs.getInt("losses"), rs.getInt("draws"));
+            }
         }
     }
 }

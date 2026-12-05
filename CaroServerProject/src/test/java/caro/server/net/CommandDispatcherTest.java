@@ -178,4 +178,37 @@ class CommandDispatcherTest {
     void quitClosesConnection() {
         assertFalse(dispatcher.dispatch(new CapturingPlayer(), Message.parse("QUIT")));
     }
+
+    @Test
+    void loginSendsPersonalStatsInWelcome() {
+        caro.server.model.dao.MatchDao fakeMatchDao = new caro.server.model.dao.MatchDao(null) {
+            @Override
+            public PlayerStats getStats(int playerId) {
+                return new PlayerStats(5, 2, 1);
+            }
+        };
+        CommandDispatcher d = new CommandDispatcher(auth, rooms, registry, fakeMatchDao);
+        CapturingPlayer p = new CapturingPlayer();
+
+        d.dispatch(p, Message.parse("LOGIN|anan|123456"));
+
+        assertTrue(p.lines.stream().anyMatch(l -> "WELCOME|anan||5|2|1".equals(l)));
+    }
+
+    @Test
+    void loginStillSucceedsWhenStatsQueryFails() {
+        caro.server.model.dao.MatchDao brokenMatchDao = new caro.server.model.dao.MatchDao(null) {
+            @Override
+            public PlayerStats getStats(int playerId) throws java.sql.SQLException {
+                throw new java.sql.SQLException("DB timeout");
+            }
+        };
+        CommandDispatcher d = new CommandDispatcher(auth, rooms, registry, brokenMatchDao);
+        CapturingPlayer p = new CapturingPlayer();
+
+        d.dispatch(p, Message.parse("LOGIN|anan|123456"));
+
+        assertTrue(p.isLoggedIn());
+        assertTrue(p.lines.stream().anyMatch(l -> "WELCOME|anan||0|0|0".equals(l)));
+    }
 }

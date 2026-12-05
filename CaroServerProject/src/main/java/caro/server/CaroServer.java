@@ -4,6 +4,7 @@ import caro.server.controller.GameCommandController;
 import caro.server.controller.LobbyCommandController;
 import caro.server.model.auth.AuthService;
 import caro.server.model.dao.Database;
+import caro.server.model.dao.MatchDao;
 import caro.server.model.dao.MySqlMatchRecorder;
 import caro.server.model.dao.PlayerDao;
 import caro.server.model.player.PlayerRegistry;
@@ -25,9 +26,10 @@ public class CaroServer {
                 : "[DB] Không có MySQL: đăng nhập/đăng ký sẽ bị từ chối.");
 
         AuthService auth = new AuthService(new PlayerDao(db));
+        MatchDao matchDao = new MatchDao(db);
         RoomManager rooms = new RoomManager(new MySqlMatchRecorder(db));
         PlayerRegistry registry = new PlayerRegistry();
-        CommandDispatcher dispatcher = new CommandDispatcher(auth, rooms, registry);
+        CommandDispatcher dispatcher = new CommandDispatcher(auth, rooms, registry, matchDao);
         dispatcher.register(new GameCommandController(rooms));
         dispatcher.register(new LobbyCommandController(rooms, registry));
 
