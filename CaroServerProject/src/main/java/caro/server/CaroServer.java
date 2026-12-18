@@ -32,6 +32,7 @@ public class CaroServer {
         AuthService auth = new AuthService(playerDao);
         MatchDao matchDao = new MatchDao(db);
         FriendDao friendDao = new FriendDao(db);
+        friendDao.ensureTable();
         RoomManager rooms = new RoomManager(new MySqlMatchRecorder(db));
         PlayerRegistry registry = new PlayerRegistry();
         CommandDispatcher dispatcher = new CommandDispatcher(auth, rooms, registry, matchDao);

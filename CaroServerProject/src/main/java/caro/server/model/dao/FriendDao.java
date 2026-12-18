@@ -23,6 +23,30 @@ public class FriendDao {
         this.db = db;
     }
 
+    /** Tự động tạo bảng {@code friendships} nếu CSDL đã khởi tạo từ trước khi có tính năng bạn bè. */
+    public void ensureTable() {
+        if (db == null) return;
+        String sql = """
+                CREATE TABLE IF NOT EXISTS friendships (
+                    id         INT AUTO_INCREMENT PRIMARY KEY,
+                    user_id_1  INT NOT NULL,
+                    user_id_2  INT NOT NULL,
+                    status     ENUM('PENDING','ACCEPTED') NOT NULL DEFAULT 'PENDING',
+                    action_by  INT NOT NULL,
+                    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                    UNIQUE KEY uq_friendship_pair (user_id_1, user_id_2),
+                    CONSTRAINT fk_friend_1 FOREIGN KEY (user_id_1) REFERENCES players(id) ON DELETE CASCADE,
+                    CONSTRAINT fk_friend_2 FOREIGN KEY (user_id_2) REFERENCES players(id) ON DELETE CASCADE,
+                    CONSTRAINT fk_friend_action FOREIGN KEY (action_by) REFERENCES players(id) ON DELETE CASCADE
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+                """;
+        try (Connection c = db.getConnection(); PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.execute();
+        } catch (SQLException e) {
+            System.out.println("[DB] Không thể kiểm tra/tạo bảng friendships: " + e.getMessage());
+        }
+    }
+
     /**
      * Gửi lời mời kết bạn từ {@code fromId} tới {@code toId}.
      * Nếu {@code toId} đã gửi lời mời trước đó thì tự động chấp nhận thành bạn bè.

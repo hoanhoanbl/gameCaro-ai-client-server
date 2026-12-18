@@ -44,7 +44,7 @@ public class LobbyCommandController implements CommandController {
     public void handle(RemotePlayer from, Message msg) {
         switch (Command.valueOf(msg.command())) {
             case LIST_ROOMS -> listRooms(from);
-            case CREATE_ROOM -> createRoom(from);
+            case CREATE_ROOM -> createRoom(from, msg);
             case JOIN_ROOM -> joinRoom(from, msg);
             case LEAVE_ROOM -> leaveRoom(from);
             case PING -> from.send(LobbyMessages.pong());
@@ -57,16 +57,19 @@ public class LobbyCommandController implements CommandController {
         from.send(LobbyMessages.roomList(rooms.encodeRoomList()));
     }
 
-    private void createRoom(RemotePlayer from) {
+    private void createRoom(RemotePlayer from, Message msg) {
         if (rooms.findRoomOf(from) != null) {
             from.send(ErrorMessages.error("ALREADY_IN_ROOM", "Bạn đang ở trong phòng"));
             return;
         }
-        Room room = rooms.createRoom(from);
+        boolean isPrivate = msg.argCount() >= 1 && "PRIVATE".equalsIgnoreCase(msg.arg(0).trim());
+        Room room = rooms.createRoom(from, isPrivate);
         from.send(LobbyMessages.roomCreated(room.getId()));
 
-        // Cập nhật danh sách phòng mới cho tất cả người chơi đang ở sảnh
-        broadcastRoomList();
+        // Chỉ phát danh sách phòng nếu là phòng công khai
+        if (!isPrivate) {
+            broadcastRoomList();
+        }
     }
 
     private void joinRoom(RemotePlayer from, Message msg) {
@@ -85,6 +88,10 @@ public class LobbyCommandController implements CommandController {
             return;
         }
         synchronized (room) {
+            if (room.isPrivate() && !room.isInvited(from.getName())) {
+                from.send(ErrorMessages.error("ROOM_PRIVATE", "Đây là phòng riêng tư, bạn chưa được mời vào phòng này"));
+                return;
+            }
             if (room.isFull() || !room.isWaiting()) {
                 from.send(ErrorMessages.error("ROOM_FULL", "Phòng đã đầy hoặc đang trong ván"));
                 return;
@@ -92,7 +99,9 @@ public class LobbyCommandController implements CommandController {
             // Tạo GameSession qua factory và gửi GAME_START cho cả 2 người chơi
             rooms.startGame(room, from);
         }
-        broadcastRoomList();
+        if (!room.isPrivate()) {
+            broadcastRoomList();
+        }
     }
 
     private void leaveRoom(RemotePlayer from) {
@@ -107,7 +116,9 @@ public class LobbyCommandController implements CommandController {
         }
         rooms.removeRoom(room.getId());
         from.send(LobbyMessages.roomLeft());
-        broadcastRoomList();
+        if (!room.isPrivate()) {
+            broadcastRoomList();
+        }
     }
 
     public void broadcastRoomList() {
