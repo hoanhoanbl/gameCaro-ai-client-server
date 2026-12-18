@@ -3,16 +3,20 @@ package caro.client.controller;
 import caro.client.app.SceneManager;
 import caro.client.app.Screen;
 import caro.client.model.ClientSession;
+import caro.client.model.FriendInfo;
 import caro.client.model.GameInfo;
+import caro.client.model.LobbyModel;
 import caro.common.protocol.Command;
 import caro.common.protocol.Message;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.ListCell;
+import javafx.scene.control.ListView;
 
 /**
- * Controller màn hình Phòng chờ (FE-08).
- * Hiển thị mã phòng, thông tin chủ phòng, chờ đối thủ vào phòng.
+ * Controller màn hình Phòng chờ (FE-08 + Mời bạn vào phòng).
+ * Hiển thị mã phòng, thông tin chủ phòng, danh sách bạn bè để mời vào phòng.
  * Nhận {@code GAME_START} → lưu {@link GameInfo} và chuyển sang màn hình GAME.
  * Nhận {@code ROOM_LEFT} → xóa thông tin phòng và quay về màn hình LOBBY.
  */
@@ -22,7 +26,9 @@ public class WaitingController {
     @FXML private Label hostLabel;
     @FXML private Label messageLabel;
     @FXML private Button leaveBtn;
+    @FXML private ListView<FriendInfo> friendsListView;
 
+    private final LobbyModel model = new LobbyModel();
     private final BusSubscriptions subscriptions = new BusSubscriptions();
 
     @FXML
@@ -34,18 +40,66 @@ public class WaitingController {
         String hostName = session.playerName() != null ? session.playerName() : "Bạn";
         hostLabel.setText("Chủ phòng: " + hostName);
 
+        model.getFriends().setAll(session.getFriends());
+        friendsListView.setItems(model.getFriends());
+        friendsListView.setCellFactory(lv -> new ListCell<>() {
+            @Override
+            protected void updateItem(FriendInfo item, boolean empty) {
+                super.updateItem(item, empty);
+                setText(empty || item == null ? null : item.displayText());
+            }
+        });
+
         // Đăng ký nhận thông điệp mạng gắn liền với vòng đời giao diện
         subscriptions
                 .on(Command.GAME_START, this::onGameStart)
                 .on(Command.ROOM_LEFT, this::onRoomLeft)
+                .on(Command.FRIEND_LIST, this::onFriendList)
                 .on(Command.ERROR, this::onError)
                 .bindTo(leaveBtn);
+
+        handleRefreshFriends();
+    }
+
+    @FXML
+    public void handleRefreshFriends() {
+        if (!ClientSession.get().isGuest()) {
+            ClientSession.get().send(new Message(Command.LIST_FRIENDS.name()));
+        }
+    }
+
+    @FXML
+    public void handleInviteFriend() {
+        String roomId = ClientSession.get().getCurrentRoomId();
+        FriendInfo selected = friendsListView.getSelectionModel().getSelectedItem();
+        if (selected == null) {
+            messageLabel.setStyle("-fx-text-fill: #e53e3e;");
+            messageLabel.setText("Vui lòng chọn một người bạn để mời!");
+            return;
+        }
+        if (!selected.online()) {
+            messageLabel.setStyle("-fx-text-fill: #e53e3e;");
+            messageLabel.setText("Bạn '" + selected.username() + "' hiện đang ngoại tuyến!");
+            return;
+        }
+        if (roomId == null) return;
+
+        messageLabel.setStyle("-fx-text-fill: #38a169;");
+        messageLabel.setText("Đã gửi lời mời vào phòng " + roomId + " tới " + selected.username() + "!");
+        ClientSession.get().send(new Message(Command.INVITE_FRIEND.name(), selected.username(), roomId));
     }
 
     @FXML
     public void handleLeaveRoom() {
         messageLabel.setText("");
         ClientSession.get().send(new Message(Command.LEAVE_ROOM.name()));
+    }
+
+    private void onFriendList(Message msg) {
+        String friendsEnc = msg.argCount() > 0 ? msg.arg(0) : "";
+        String reqsEnc = msg.argCount() > 1 ? msg.arg(1) : "";
+        model.updateFriendsFromEncoded(friendsEnc, reqsEnc);
+        ClientSession.get().setFriends(model.getFriends());
     }
 
     private void onGameStart(Message msg) {
@@ -75,8 +129,11 @@ public class WaitingController {
         String display = switch (code) {
             case "NOT_IN_ROOM" -> "Bạn không ở trong phòng nào!";
             case "IN_GAME" -> "Ván đấu đang diễn ra!";
+            case "FRIEND_OFFLINE" -> "Bạn bè hiện không trực tuyến!";
+            case "FRIEND_BUSY" -> "Bạn bè đang ở trong phòng/ván khác!";
             default -> !text.isBlank() ? text : code;
         };
+        messageLabel.setStyle("-fx-text-fill: #e53e3e;");
         messageLabel.setText(display);
     }
 }

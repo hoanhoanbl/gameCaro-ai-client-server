@@ -3,6 +3,9 @@ package caro.client.model;
 import caro.client.net.NetworkClient;
 import caro.common.protocol.Message;
 
+import java.util.Collections;
+import java.util.List;
+
 public class ClientSession {
     private static final ClientSession INSTANCE = new ClientSession();
     public static ClientSession get() { return INSTANCE; }
@@ -12,6 +15,7 @@ public class ClientSession {
     private boolean guest;
     private String currentRoomId;
     private GameInfo currentGame;
+    private List<FriendInfo> friends = Collections.emptyList();
 
     private ClientSession() { }
 
@@ -34,6 +38,11 @@ public class ClientSession {
 
     public GameInfo currentGame() { return currentGame; }
     public void setCurrentGame(GameInfo currentGame) { this.currentGame = currentGame; }
+
+    public List<FriendInfo> getFriends() { return friends; }
+    public void setFriends(List<FriendInfo> friends) {
+        this.friends = friends != null ? List.copyOf(friends) : Collections.emptyList();
+    }
 
     public void send(Message msg) {
         NetworkClient.get().send(msg);

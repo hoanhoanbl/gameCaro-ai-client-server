@@ -12,17 +12,17 @@
 
 .table-view .column-header {
     -fx-background-color: transparent;
-    -fx-size: 34px;
+    -fx-size: 32px;
 }
 
 .table-view .column-header .label {
     -fx-text-fill: #4a5568;
     -fx-font-weight: bold;
-    -fx-font-size: 13px;
+    -fx-font-size: 12px;
 }
 
 .table-row-cell {
-    -fx-cell-size: 38px;
+    -fx-cell-size: 34px;
     -fx-font-size: 13px;
     -fx-text-fill: #2d3748;
 }
@@ -46,4 +46,33 @@
 
 .combo-box .list-cell {
     -fx-font-size: 13px;
+}
+
+/* Thẻ chọn chế độ chơi giống mẫu (Chơi với một người bạn / Chơi với robot) */
+.mode-pill-card {
+    -fx-background-color: #ffffff;
+    -fx-background-radius: 16;
+    -fx-border-color: #e2e8f0;
+    -fx-border-radius: 16;
+    -fx-border-width: 1.5;
+    -fx-padding: 10 18;
+    -fx-cursor: hand;
+    -fx-effect: dropshadow(three-pass-box, rgba(0, 0, 0, 0.04), 6, 0, 0, 2);
+}
+
+.mode-pill-card:hover {
+    -fx-background-color: #f8fafc;
+    -fx-border-color: #90cdf4;
+    -fx-effect: dropshadow(three-pass-box, rgba(49, 130, 206, 0.14), 10, 0, 0, 3);
+}
+
+.mode-pill-title {
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #2d3748;
+}
+
+.mode-pill-gear {
+    -fx-font-size: 16px;
+    -fx-text-fill: #718096;
 }

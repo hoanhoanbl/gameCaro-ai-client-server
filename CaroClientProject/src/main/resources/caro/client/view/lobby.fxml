@@ -1,106 +1,138 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<?import javafx.geometry.Insets?>
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
 
 <VBox xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
       fx:controller="caro.client.controller.LobbyController"
-      spacing="16"
+      spacing="12"
       stylesheets="@css/base.css, @css/lobby.css"
-      style="-fx-background-color: #f7fafc; -fx-padding: 24;">
+      style="-fx-background-color: #f7fafc; -fx-padding: 18;">
 
     <!-- Thanh tiêu đề trên cùng -->
     <HBox alignment="CENTER_LEFT" spacing="16"
-          style="-fx-background-color: white; -fx-padding: 16 24; -fx-background-radius: 10; -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.06), 8, 0, 0, 3);">
+          style="-fx-background-color: white; -fx-padding: 12 20; -fx-background-radius: 10; -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.06), 8, 0, 0, 3);">
         <VBox HBox.hgrow="ALWAYS">
-            <Label text="SẢNH CHỜ TRÒ CHƠI" style="-fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: #2b6cb0;"/>
-            <Label fx:id="welcomeLabel" text="Xin chào người chơi!" style="-fx-font-size: 14px; -fx-text-fill: #4a5568;"/>
+            <Label text="SẢNH CHỜ TRÒ CHƠI" style="-fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: #2b6cb0;"/>
+            <Label fx:id="welcomeLabel" text="Xin chào người chơi!" style="-fx-font-size: 13px; -fx-text-fill: #4a5568;"/>
         </VBox>
         <Button text="Đăng xuất" onAction="#handleLogout"
-                style="-fx-pref-height: 36px; -fx-background-color: #e53e3e; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand; -fx-background-radius: 6;"/>
+                style="-fx-pref-height: 34px; -fx-background-color: #e53e3e; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand; -fx-background-radius: 6;"/>
     </HBox>
 
-    <!-- Khu vực nội dung chính: Chia làm 2 cột -->
-    <HBox spacing="20" VBox.vgrow="ALWAYS">
-        <!-- Cột trái: Danh sách phòng đấu (70%) -->
-        <VBox spacing="12" HBox.hgrow="ALWAYS"
-              style="-fx-background-color: white; -fx-padding: 20; -fx-background-radius: 10; -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.06), 8, 0, 0, 3);">
-            <HBox alignment="CENTER_LEFT">
-                <VBox HBox.hgrow="ALWAYS">
-                    <Label text="Danh sách phòng online" style="-fx-font-size: 17px; -fx-font-weight: bold; -fx-text-fill: #2d3748;"/>
-                    <Label text="Chọn một phòng còn trống để thi đấu hoặc tạo phòng riêng" style="-fx-font-size: 12px; -fx-text-fill: #718096;"/>
-                </VBox>
-                <Button text="Làm mới" onAction="#handleRefresh"
-                        style="-fx-pref-height: 32px; -fx-background-color: #edf2f7; -fx-text-fill: #4a5568; -fx-cursor: hand; -fx-background-radius: 6;"/>
-            </HBox>
+    <!-- Khu vực nội dung chính: 2 cột -->
+    <HBox spacing="16" VBox.vgrow="ALWAYS">
 
-            <!-- Bảng danh sách phòng -->
-            <TableView fx:id="roomsTable" VBox.vgrow="ALWAYS" style="-fx-background-radius: 6;">
-                <columns>
-                    <TableColumn fx:id="roomIdCol" text="Mã phòng" prefWidth="120" style="-fx-alignment: CENTER;"/>
-                    <TableColumn fx:id="ownerCol" text="Chủ phòng" prefWidth="220" style="-fx-alignment: CENTER-LEFT;"/>
-                    <TableColumn fx:id="statusCol" text="Trạng thái" prefWidth="160" style="-fx-alignment: CENTER;"/>
-                </columns>
-                <placeholder>
-                    <Label text="Hiện chưa có phòng đấu nào. Hãy nhấn 'Tạo phòng' để bắt đầu!" style="-fx-text-fill: #a0aec0; -fx-font-size: 13px;"/>
-                </placeholder>
-            </TableView>
+        <!-- CỘT TRÁI: Chọn chế độ nhanh (như mẫu) + Danh sách phòng -->
+        <VBox spacing="12" HBox.hgrow="ALWAYS">
 
-            <!-- Các nút hành động phòng -->
-            <HBox spacing="12" alignment="CENTER_RIGHT">
-                <Button fx:id="createRoomBtn" text="➕ Tạo phòng mới" onAction="#handleCreateRoom"
-                        style="-fx-pref-height: 38px; -fx-background-color: #3182ce; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand; -fx-background-radius: 6; -fx-padding: 0 16;"/>
-                <Button fx:id="joinRoomBtn" text="Vào phòng" onAction="#handleJoinRoom"
-                        style="-fx-pref-height: 38px; -fx-background-color: #38a169; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand; -fx-background-radius: 6; -fx-padding: 0 16;"/>
-            </HBox>
+            <!-- Khối chọn chế độ chơi: Chơi với một người bạn / Chơi với robot -->
+            <VBox spacing="10"
+                  style="-fx-background-color: white; -fx-padding: 14; -fx-background-radius: 14; -fx-border-color: #edf2f7; -fx-border-radius: 14; -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.05), 8, 0, 0, 2);">
+
+                <!-- Nút 1: Chơi với một người bạn -->
+                <HBox alignment="CENTER_LEFT" spacing="12" styleClass="mode-pill-card" onMouseClicked="#handlePlayWithFriendMode">
+                    <Label text="👥" style="-fx-font-size: 18px;"/>
+                    <Label text="Chơi với một người bạn" styleClass="mode-pill-title" HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
+                    <Label text="⚙" styleClass="mode-pill-gear"/>
+                </HBox>
+
+                <!-- Nút 2: Chơi với robot -->
+                <HBox alignment="CENTER_LEFT" spacing="12" styleClass="mode-pill-card" onMouseClicked="#handlePlayWithBot">
+                    <Label text="🤖" style="-fx-font-size: 18px;"/>
+                    <Label text="Chơi với robot" styleClass="mode-pill-title" HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
+                    <ComboBox fx:id="difficultyComboBox" prefWidth="155" style="-fx-pref-height: 28px; -fx-font-size: 12px;"/>
+                    <Label text="⚙" styleClass="mode-pill-gear"/>
+                </HBox>
+            </VBox>
+
+            <!-- Bảng danh sách phòng đấu -->
+            <VBox spacing="10" VBox.vgrow="ALWAYS"
+                  style="-fx-background-color: white; -fx-padding: 14; -fx-background-radius: 10; -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.06), 8, 0, 0, 3);">
+                <HBox alignment="CENTER_LEFT">
+                    <VBox HBox.hgrow="ALWAYS">
+                        <Label text="Danh sách phòng online" style="-fx-font-size: 15px; -fx-font-weight: bold; -fx-text-fill: #2d3748;"/>
+                        <Label text="Nhấp đúp vào phòng trống hoặc tạo phòng mới để chơi" style="-fx-font-size: 11px; -fx-text-fill: #718096;"/>
+                    </VBox>
+                    <Button text="Làm mới" onAction="#handleRefresh"
+                            style="-fx-pref-height: 28px; -fx-background-color: #edf2f7; -fx-text-fill: #4a5568; -fx-cursor: hand; -fx-background-radius: 6; -fx-font-size: 12px;"/>
+                </HBox>
+
+                <TableView fx:id="roomsTable" VBox.vgrow="ALWAYS" style="-fx-background-radius: 6;">
+                    <columns>
+                        <TableColumn fx:id="roomIdCol" text="Mã phòng" prefWidth="90" style="-fx-alignment: CENTER;"/>
+                        <TableColumn fx:id="ownerCol" text="Chủ phòng" prefWidth="180" style="-fx-alignment: CENTER-LEFT;"/>
+                        <TableColumn fx:id="statusCol" text="Trạng thái" prefWidth="130" style="-fx-alignment: CENTER;"/>
+                    </columns>
+                    <placeholder>
+                        <Label text="Hiện chưa có phòng đấu nào. Hãy tạo phòng để bắt đầu!" style="-fx-text-fill: #a0aec0; -fx-font-size: 12px;"/>
+                    </placeholder>
+                </TableView>
+
+                <HBox spacing="10" alignment="CENTER_RIGHT">
+                    <Button fx:id="createRoomBtn" text="➕ Tạo phòng mới" onAction="#handleCreateRoom"
+                            style="-fx-pref-height: 34px; -fx-background-color: #3182ce; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand; -fx-background-radius: 6; -fx-padding: 0 14;"/>
+                    <Button fx:id="joinRoomBtn" text="Vào phòng" onAction="#handleJoinRoom"
+                            style="-fx-pref-height: 34px; -fx-background-color: #38a169; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand; -fx-background-radius: 6; -fx-padding: 0 14;"/>
+                </HBox>
+            </VBox>
         </VBox>
 
-        <!-- Cột phải: Chơi với máy & Thông tin (30%) -->
-        <VBox spacing="16" prefWidth="280"
-              style="-fx-background-color: white; -fx-padding: 20; -fx-background-radius: 10; -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.06), 8, 0, 0, 3);">
-            <VBox spacing="4">
-                <Label text="Chơi với máy (AI)" style="-fx-font-size: 17px; -fx-font-weight: bold; -fx-text-fill: #2d3748;"/>
-                <Label text="Rèn luyện kỹ năng với trí tuệ nhân tạo" style="-fx-font-size: 12px; -fx-text-fill: #718096;"/>
+        <!-- CỘT PHẢI: Kết bạn bằng Email + Danh sách bạn bè + Thống kê -->
+        <VBox spacing="12" prefWidth="315"
+              style="-fx-background-color: white; -fx-padding: 14; -fx-background-radius: 10; -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.06), 8, 0, 0, 3);">
+
+            <!-- Kết bạn qua Email -->
+            <VBox spacing="6">
+                <HBox alignment="CENTER_LEFT">
+                    <Label text="👥 Bạn bè (qua Email)" style="-fx-font-size: 15px; -fx-font-weight: bold; -fx-text-fill: #2d3748;" HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
+                    <Button text="↻" onAction="#handleRefreshFriends"
+                            style="-fx-background-color: #edf2f7; -fx-text-fill: #4a5568; -fx-cursor: hand; -fx-background-radius: 4; -fx-font-size: 11px;"/>
+                </HBox>
+                <HBox spacing="6">
+                    <TextField fx:id="emailFriendField" promptText="Nhập email để kết bạn..." HBox.hgrow="ALWAYS"
+                               style="-fx-pref-height: 32px; -fx-font-size: 12px;"/>
+                    <Button text="+ Kết bạn" onAction="#handleAddFriend"
+                            style="-fx-pref-height: 32px; -fx-background-color: #3182ce; -fx-text-fill: white; -fx-font-weight: bold; -fx-font-size: 12px; -fx-cursor: hand; -fx-background-radius: 6;"/>
+                </HBox>
             </VBox>
 
-            <Separator/>
-
-            <VBox spacing="8">
-                <Label text="Độ khó của máy:" style="-fx-font-weight: bold; -fx-text-fill: #4a5568; -fx-font-size: 13px;"/>
-                <ComboBox fx:id="difficultyComboBox" maxWidth="Infinity" style="-fx-pref-height: 36px; -fx-background-radius: 6;"/>
+            <!-- Lời mời kết bạn đang chờ -->
+            <VBox fx:id="pendingRequestsBox" spacing="4" visible="false" managed="false"
+                  style="-fx-background-color: #fffaf0; -fx-padding: 8; -fx-background-radius: 6; -fx-border-color: #feebc8; -fx-border-radius: 6;">
+                <Label text="🔔 Lời mời kết bạn:" style="-fx-font-weight: bold; -fx-text-fill: #c05621; -fx-font-size: 12px;"/>
+                <ListView fx:id="requestsListView" prefHeight="65" style="-fx-font-size: 12px;"/>
+                <Button text="✓ Chấp nhận lời mời đã chọn" onAction="#handleAcceptFriend" maxWidth="Infinity"
+                        style="-fx-pref-height: 28px; -fx-background-color: #38a169; -fx-text-fill: white; -fx-font-weight: bold; -fx-font-size: 12px; -fx-cursor: hand; -fx-background-radius: 5;"/>
             </VBox>
 
-            <Button text="🤖 Bắt đầu chơi với máy" onAction="#handlePlayWithBot" maxWidth="Infinity"
-                    style="-fx-pref-height: 42px; -fx-background-color: #805ad5; -fx-text-fill: white; -fx-font-weight: bold; -fx-font-size: 14px; -fx-cursor: hand; -fx-background-radius: 6;"/>
+            <!-- Danh sách bạn bè -->
+            <VBox spacing="6" VBox.vgrow="ALWAYS">
+                <Label text="Danh sách bạn bè:" style="-fx-font-weight: bold; -fx-text-fill: #4a5568; -fx-font-size: 12px;"/>
+                <ListView fx:id="friendsListView" VBox.vgrow="ALWAYS" style="-fx-font-size: 12px;"/>
+                <Button text="📨 Tạo phòng &amp; Mời bạn đã chọn" onAction="#handleInviteFriendFromLobby" maxWidth="Infinity"
+                        style="-fx-pref-height: 32px; -fx-background-color: #805ad5; -fx-text-fill: white; -fx-font-weight: bold; -fx-font-size: 12px; -fx-cursor: hand; -fx-background-radius: 6;"/>
+            </VBox>
 
             <!-- Thống kê cá nhân (FE-21) -->
-            <VBox spacing="8" style="-fx-background-color: #f7fafc; -fx-padding: 12; -fx-background-radius: 8; -fx-border-color: #e2e8f0; -fx-border-radius: 8;">
+            <VBox spacing="6" style="-fx-background-color: #f7fafc; -fx-padding: 10; -fx-background-radius: 8; -fx-border-color: #e2e8f0; -fx-border-radius: 8;">
                 <HBox alignment="CENTER_LEFT">
-                    <Label text="📊 Thống kê cá nhân" style="-fx-font-weight: bold; -fx-text-fill: #2d3748; -fx-font-size: 13px;" HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
-                    <Label fx:id="totalMatchesLabel" text="0 trận" style="-fx-font-size: 12px; -fx-text-fill: #718096;"/>
+                    <Label text="📊 Thống kê cá nhân" style="-fx-font-weight: bold; -fx-text-fill: #2d3748; -fx-font-size: 12px;" HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
+                    <Label fx:id="totalMatchesLabel" text="0 trận" style="-fx-font-size: 11px; -fx-text-fill: #718096;"/>
                 </HBox>
-                <HBox spacing="8" alignment="CENTER">
-                    <VBox alignment="CENTER" HBox.hgrow="ALWAYS" style="-fx-background-color: #f0fff4; -fx-padding: 8 4; -fx-background-radius: 6; -fx-border-color: #c6f6d5; -fx-border-radius: 6;">
-                        <Label fx:id="winsLabel" text="0" style="-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #2f855a;"/>
+                <HBox spacing="6" alignment="CENTER">
+                    <VBox alignment="CENTER" HBox.hgrow="ALWAYS" style="-fx-background-color: #f0fff4; -fx-padding: 6 4; -fx-background-radius: 6; -fx-border-color: #c6f6d5; -fx-border-radius: 6;">
+                        <Label fx:id="winsLabel" text="0" style="-fx-font-size: 15px; -fx-font-weight: bold; -fx-text-fill: #2f855a;"/>
                         <Label text="Thắng" style="-fx-font-size: 11px; -fx-text-fill: #276749;"/>
                     </VBox>
-                    <VBox alignment="CENTER" HBox.hgrow="ALWAYS" style="-fx-background-color: #fff5f5; -fx-padding: 8 4; -fx-background-radius: 6; -fx-border-color: #fed7d7; -fx-border-radius: 6;">
-                        <Label fx:id="lossesLabel" text="0" style="-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #c53030;"/>
+                    <VBox alignment="CENTER" HBox.hgrow="ALWAYS" style="-fx-background-color: #fff5f5; -fx-padding: 6 4; -fx-background-radius: 6; -fx-border-color: #fed7d7; -fx-border-radius: 6;">
+                        <Label fx:id="lossesLabel" text="0" style="-fx-font-size: 15px; -fx-font-weight: bold; -fx-text-fill: #c53030;"/>
                         <Label text="Thua" style="-fx-font-size: 11px; -fx-text-fill: #9b2c2c;"/>
                     </VBox>
-                    <VBox alignment="CENTER" HBox.hgrow="ALWAYS" style="-fx-background-color: #edf2f7; -fx-padding: 8 4; -fx-background-radius: 6; -fx-border-color: #cbd5e0; -fx-border-radius: 6;">
-                        <Label fx:id="drawsLabel" text="0" style="-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #4a5568;"/>
+                    <VBox alignment="CENTER" HBox.hgrow="ALWAYS" style="-fx-background-color: #edf2f7; -fx-padding: 6 4; -fx-background-radius: 6; -fx-border-color: #cbd5e0; -fx-border-radius: 6;">
+                        <Label fx:id="drawsLabel" text="0" style="-fx-font-size: 15px; -fx-font-weight: bold; -fx-text-fill: #4a5568;"/>
                         <Label text="Hòa" style="-fx-font-size: 11px; -fx-text-fill: #4a5568;"/>
                     </VBox>
                 </HBox>
-            </VBox>
-
-            <Region VBox.vgrow="ALWAYS"/>
-
-            <!-- Khung thông báo trạng thái phía dưới -->
-            <VBox style="-fx-background-color: #ebf8ff; -fx-padding: 12; -fx-background-radius: 6; -fx-border-color: #bee3f8; -fx-border-radius: 6;">
-                <Label text="💡 Hướng dẫn:" style="-fx-font-weight: bold; -fx-text-fill: #2b6cb0; -fx-font-size: 12px;"/>
-                <Label text="Nhấn Tạo phòng để chờ người khác tham gia, hoặc nhấn đúp chuột vào phòng đang chờ để ghép ván!" wrapText="true" style="-fx-font-size: 12px; -fx-text-fill: #4a5568;"/>
             </VBox>
         </VBox>
     </HBox>
