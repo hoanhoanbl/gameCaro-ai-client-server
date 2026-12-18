@@ -5,18 +5,18 @@
 <VBox xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
       fx:controller="caro.client.controller.WaitingController"
       alignment="CENTER"
-      spacing="20"
+      spacing="16"
       stylesheets="@css/base.css, @css/waiting.css"
-      style="-fx-background-color: #f7fafc; -fx-padding: 30;">
+      style="-fx-background-color: #f7fafc; -fx-padding: 24;">
 
-    <VBox alignment="CENTER" spacing="24" maxWidth="480" prefWidth="480"
+    <VBox alignment="CENTER" spacing="18" maxWidth="520" prefWidth="520"
           styleClass="waiting-card"
-          style="-fx-padding: 36 30;">
+          style="-fx-padding: 26 28;">
 
         <!-- Tiêu đề phòng chờ -->
         <VBox alignment="CENTER" spacing="6">
             <Label text="PHÒNG CHỜ TRẬN ĐẤU"
-                   style="-fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: #2b6cb0;"/>
+                   style="-fx-font-size: 21px; -fx-font-weight: bold; -fx-text-fill: #2b6cb0;"/>
             <HBox alignment="CENTER" spacing="8" styleClass="room-badge">
                 <Label text="Mã phòng:" style="-fx-font-size: 14px; -fx-text-fill: #4a5568;"/>
                 <Label fx:id="roomIdLabel" text="---"
@@ -25,24 +25,20 @@
         </VBox>
 
         <!-- Spinner & Trạng thái -->
-        <VBox alignment="CENTER" spacing="12">
-            <ProgressIndicator prefWidth="48" prefHeight="48"/>
+        <VBox alignment="CENTER" spacing="8">
+            <ProgressIndicator prefWidth="40" prefHeight="40"/>
             <Label text="Đang chờ đối thủ tham gia..."
-                   style="-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #2d3748;"/>
-            <Label text="Ván đấu sẽ tự động bắt đầu ngay khi có người vào phòng"
-                   style="-fx-font-size: 13px; -fx-text-fill: #718096;"/>
+                   style="-fx-font-size: 15px; -fx-font-weight: bold; -fx-text-fill: #2d3748;"/>
         </VBox>
 
-        <Separator/>
-
         <!-- Thông tin người chơi trong phòng -->
-        <VBox spacing="10" prefWidth="400">
+        <VBox spacing="8" prefWidth="440">
             <HBox alignment="CENTER_LEFT" spacing="12" styleClass="player-info-box">
                 <Label text="❌" style="-fx-font-size: 18px;"/>
                 <VBox HBox.hgrow="ALWAYS">
                     <Label fx:id="hostLabel" text="Chủ phòng: Đang cập nhật..."
-                           style="-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #2d3748;"/>
-                    <Label text="Quân X (Đi trước)" style="-fx-font-size: 12px; -fx-text-fill: #38a169;"/>
+                           style="-fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: #2d3748;"/>
+                    <Label text="Quân X (Đi trước)" style="-fx-font-size: 11px; -fx-text-fill: #38a169;"/>
                 </VBox>
                 <Label text="Sẵn sàng" style="-fx-text-fill: #38a169; -fx-font-weight: bold; -fx-font-size: 12px;"/>
             </HBox>
@@ -51,11 +47,25 @@
                 <Label text="⭕" style="-fx-font-size: 18px;"/>
                 <VBox HBox.hgrow="ALWAYS">
                     <Label text="Đối thủ: Đang chờ..."
-                           style="-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #718096;"/>
-                    <Label text="Quân O (Đi sau)" style="-fx-font-size: 12px; -fx-text-fill: #a0aec0;"/>
+                           style="-fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: #718096;"/>
+                    <Label text="Quân O (Đi sau)" style="-fx-font-size: 11px; -fx-text-fill: #a0aec0;"/>
                 </VBox>
                 <Label text="Đang đợi..." style="-fx-text-fill: #dd6b20; -fx-font-size: 12px;"/>
             </HBox>
+        </VBox>
+
+        <Separator/>
+
+        <!-- Mời bạn bè vào phòng -->
+        <VBox spacing="8" prefWidth="440" style="-fx-background-color: #f7fafc; -fx-padding: 12; -fx-background-radius: 8; -fx-border-color: #e2e8f0; -fx-border-radius: 8;">
+            <HBox alignment="CENTER_LEFT">
+                <Label text="📨 Mời bạn bè vào phòng" style="-fx-font-weight: bold; -fx-font-size: 13px; -fx-text-fill: #2d3748;" HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
+                <Button text="↻ Cập nhật" onAction="#handleRefreshFriends"
+                        style="-fx-background-color: #edf2f7; -fx-text-fill: #4a5568; -fx-font-size: 11px; -fx-cursor: hand; -fx-background-radius: 4;"/>
+            </HBox>
+            <ListView fx:id="friendsListView" prefHeight="95" style="-fx-font-size: 12px;"/>
+            <Button text="Mời người bạn đã chọn vào phòng" onAction="#handleInviteFriend" maxWidth="Infinity"
+                    style="-fx-pref-height: 34px; -fx-background-color: #3182ce; -fx-text-fill: white; -fx-font-weight: bold; -fx-font-size: 13px; -fx-cursor: hand; -fx-background-radius: 6;"/>
         </VBox>
 
         <Label fx:id="messageLabel" text=""

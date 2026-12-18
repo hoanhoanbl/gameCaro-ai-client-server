@@ -32,6 +32,20 @@ CREATE TABLE IF NOT EXISTS matches (
     CONSTRAINT fk_match_o FOREIGN KEY (player_o_id) REFERENCES players(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
+-- Danh sách bạn bè và lời mời kết bạn theo email
+CREATE TABLE IF NOT EXISTS friendships (
+    id         INT AUTO_INCREMENT PRIMARY KEY,
+    user_id_1  INT NOT NULL,
+    user_id_2  INT NOT NULL,
+    status     ENUM('PENDING','ACCEPTED') NOT NULL DEFAULT 'PENDING',
+    action_by  INT NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY uq_friendship_pair (user_id_1, user_id_2),
+    CONSTRAINT fk_friend_1 FOREIGN KEY (user_id_1) REFERENCES players(id) ON DELETE CASCADE,
+    CONSTRAINT fk_friend_2 FOREIGN KEY (user_id_2) REFERENCES players(id) ON DELETE CASCADE,
+    CONSTRAINT fk_friend_action FOREIGN KEY (action_by) REFERENCES players(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
 -- Tài khoản mẫu để kiểm thử (Mật khẩu cả 2 tài khoản đều là: 123456)
 INSERT IGNORE INTO players (id, username, password_hash, password_salt, email) VALUES
     (1, 'an', UNHEX('6ca9b1bab487bb700aa564caed82085857534019ae0128f42a974a1345768c93'), UNHEX('a1b2c3d4e5f60718293a4b5c6d7e8f90'), 'an@example.com'),

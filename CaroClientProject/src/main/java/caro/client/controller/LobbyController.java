@@ -3,22 +3,25 @@ package caro.client.controller;
 import caro.client.app.SceneManager;
 import caro.client.app.Screen;
 import caro.client.model.ClientSession;
+import caro.client.model.FriendInfo;
 import caro.client.model.GameInfo;
 import caro.client.model.LobbyModel;
 import caro.client.model.RoomInfo;
 import caro.client.model.User;
-import caro.client.net.MessageBus;
 import caro.common.protocol.Command;
 import caro.common.protocol.Message;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
+import javafx.scene.Node;
 import javafx.scene.control.*;
+import javafx.scene.input.MouseEvent;
+import javafx.scene.layout.VBox;
 
-import java.util.function.Consumer;
+import java.util.Optional;
 
 /**
- * Controller màn hình Sảnh (FE-07).
+ * Controller màn hình Sảnh (FE-07, FE-21, Kết bạn qua Email & Mời bạn).
  */
 public class LobbyController {
 
@@ -34,13 +37,14 @@ public class LobbyController {
     @FXML private Label drawsLabel;
     @FXML private Label totalMatchesLabel;
 
-    private final LobbyModel lobbyModel = new LobbyModel();
+    @FXML private TextField emailFriendField;
+    @FXML private VBox pendingRequestsBox;
+    @FXML private ListView<FriendInfo> requestsListView;
+    @FXML private ListView<FriendInfo> friendsListView;
 
-    private final Consumer<Message> roomListHandler = this::onRoomList;
-    private final Consumer<Message> roomCreatedHandler = this::onRoomCreated;
-    private final Consumer<Message> gameStartHandler = this::onGameStart;
-    private final Consumer<Message> loggedOutHandler = this::onLoggedOut;
-    private final Consumer<Message> errorHandler = this::onError;
+    private final LobbyModel lobbyModel = new LobbyModel();
+    private final BusSubscriptions subscriptions = new BusSubscriptions();
+    private String pendingInviteFriend;
 
     @FXML
     public void initialize() {
@@ -74,6 +78,30 @@ public class LobbyController {
             return row;
         });
 
+        // Cấu hình danh sách bạn bè & lời mời kết bạn
+        friendsListView.setItems(lobbyModel.getFriends());
+        friendsListView.setCellFactory(lv -> new ListCell<>() {
+            @Override
+            protected void updateItem(FriendInfo item, boolean empty) {
+                super.updateItem(item, empty);
+                setText(empty || item == null ? null : item.displayText());
+            }
+        });
+
+        requestsListView.setItems(lobbyModel.getPendingRequests());
+        requestsListView.setCellFactory(lv -> new ListCell<>() {
+            @Override
+            protected void updateItem(FriendInfo item, boolean empty) {
+                super.updateItem(item, empty);
+                if (empty || item == null) {
+                    setText(null);
+                } else {
+                    String email = (item.email() != null && !item.email().isBlank()) ? " (" + item.email() + ")" : "";
+                    setText("🔔 " + item.username() + email);
+                }
+            }
+        });
+
         // Cấu hình danh sách độ khó bot
         difficultyComboBox.setItems(FXCollections.observableArrayList(
                 "1 - Dễ (Heuristic)",
@@ -82,22 +110,27 @@ public class LobbyController {
         ));
         difficultyComboBox.getSelectionModel().select(0);
 
-        // Đăng ký nhận thông điệp từ MessageBus
-        MessageBus bus = MessageBus.get();
-        bus.unsubscribe(Command.ROOM_LIST, roomListHandler);
-        bus.unsubscribe(Command.ROOM_CREATED, roomCreatedHandler);
-        bus.unsubscribe(Command.GAME_START, gameStartHandler);
-        bus.unsubscribe(Command.LOGGED_OUT, loggedOutHandler);
-        bus.unsubscribe(Command.ERROR, errorHandler);
+        // Đăng ký nhận thông điệp từ MessageBus gắn với vòng đời màn hình
+        subscriptions
+                .on(Command.ROOM_LIST, this::onRoomList)
+                .on(Command.ROOM_CREATED, this::onRoomCreated)
+                .on(Command.GAME_START, this::onGameStart)
+                .on(Command.LOGGED_OUT, this::onLoggedOut)
+                .on(Command.FRIEND_LIST, this::onFriendList)
+                .on(Command.FRIEND_REQUEST, this::onFriendRequest)
+                .on(Command.FRIEND_ADDED, this::onFriendAdded)
+                .on(Command.ROOM_INVITE, this::onRoomInvite)
+                .on(Command.ERROR, this::onError)
+                .bindTo(roomsTable);
 
-        bus.subscribe(Command.ROOM_LIST, roomListHandler);
-        bus.subscribe(Command.ROOM_CREATED, roomCreatedHandler);
-        bus.subscribe(Command.GAME_START, gameStartHandler);
-        bus.subscribe(Command.LOGGED_OUT, loggedOutHandler);
-        bus.subscribe(Command.ERROR, errorHandler);
-
-        // Tự động yêu cầu danh sách phòng khi vào sảnh
+        // Tự động yêu cầu danh sách phòng và bạn bè khi vào sảnh
         handleRefresh();
+        handleRefreshFriends();
+    }
+
+    @FXML
+    public void handlePlayWithFriendMode() {
+        handleCreateRoom();
     }
 
     @FXML
@@ -128,11 +161,78 @@ public class LobbyController {
     }
 
     @FXML
-    public void handlePlayWithBot() {
+    public void handlePlayWithBot(MouseEvent event) {
+        if (isInsideNode(event.getTarget(), difficultyComboBox)) {
+            return;
+        }
         int level = difficultyComboBox.getSelectionModel().getSelectedIndex() + 1;
         messageLabel.setStyle("-fx-text-fill: #3182ce;");
         messageLabel.setText("Đang khởi tạo ván đấu với máy (Độ khó: " + level + ")...");
         ClientSession.get().send(new Message("PLAY_BOT", String.valueOf(level)));
+    }
+
+    private static boolean isInsideNode(Object target, Node container) {
+        if (!(target instanceof Node n)) return false;
+        while (n != null) {
+            if (n == container) return true;
+            n = n.getParent();
+        }
+        return false;
+    }
+
+    @FXML
+    public void handleAddFriend() {
+        String email = emailFriendField.getText().trim();
+        if (email.isEmpty()) {
+            messageLabel.setStyle("-fx-text-fill: #e53e3e;");
+            messageLabel.setText("Vui lòng nhập email của người chơi cần kết bạn!");
+            emailFriendField.requestFocus();
+            return;
+        }
+        messageLabel.setStyle("-fx-text-fill: #3182ce;");
+        messageLabel.setText("Đang gửi lời mời kết bạn tới " + email + "...");
+        ClientSession.get().send(new Message(Command.ADD_FRIEND.name(), email));
+        emailFriendField.clear();
+    }
+
+    @FXML
+    public void handleAcceptFriend() {
+        FriendInfo selected = requestsListView.getSelectionModel().getSelectedItem();
+        if (selected == null && !lobbyModel.getPendingRequests().isEmpty()) {
+            selected = lobbyModel.getPendingRequests().get(0);
+        }
+        if (selected == null) {
+            messageLabel.setStyle("-fx-text-fill: #e53e3e;");
+            messageLabel.setText("Vui lòng chọn một lời mời kết bạn!");
+            return;
+        }
+        ClientSession.get().send(new Message(Command.ACCEPT_FRIEND.name(), selected.username()));
+    }
+
+    @FXML
+    public void handleRefreshFriends() {
+        if (!ClientSession.get().isGuest()) {
+            ClientSession.get().send(new Message(Command.LIST_FRIENDS.name()));
+        }
+    }
+
+    @FXML
+    public void handleInviteFriendFromLobby() {
+        FriendInfo selected = friendsListView.getSelectionModel().getSelectedItem();
+        if (selected == null) {
+            messageLabel.setStyle("-fx-text-fill: #e53e3e;");
+            messageLabel.setText("Vui lòng chọn một người bạn trong danh sách để mời!");
+            return;
+        }
+        if (!selected.online()) {
+            messageLabel.setStyle("-fx-text-fill: #e53e3e;");
+            messageLabel.setText("Bạn '" + selected.username() + "' hiện đang ngoại tuyến!");
+            return;
+        }
+        pendingInviteFriend = selected.username();
+        messageLabel.setStyle("-fx-text-fill: #3182ce;");
+        messageLabel.setText("Đang tạo phòng và mời " + selected.username() + "...");
+        ClientSession.get().send(new Message(Command.CREATE_ROOM.name()));
     }
 
     @FXML
@@ -140,6 +240,7 @@ public class LobbyController {
         ClientSession.get().send(new Message("LOGOUT"));
         ClientSession.get().setUser(null);
         ClientSession.get().setPlayerName(null);
+        subscriptions.disposeAll();
         SceneManager.get().show(Screen.LOGIN);
     }
 
@@ -151,6 +252,12 @@ public class LobbyController {
     private void onRoomCreated(Message msg) {
         String roomId = msg.arg(0);
         ClientSession.get().setCurrentRoomId(roomId);
+        if (pendingInviteFriend != null) {
+            String friendName = pendingInviteFriend;
+            pendingInviteFriend = null;
+            ClientSession.get().send(new Message(Command.INVITE_FRIEND.name(), friendName, roomId));
+        }
+        subscriptions.disposeAll();
         SceneManager.get().show(Screen.WAITING);
     }
 
@@ -163,6 +270,7 @@ public class LobbyController {
             String firstSymbol = msg.arg(3);
             boolean vsBot = "BOT".equalsIgnoreCase(opponent);
             ClientSession.get().setCurrentGame(new GameInfo(roomId, mySymbol, opponent, firstSymbol, vsBot));
+            subscriptions.disposeAll();
             SceneManager.get().show(Screen.GAME);
         }
     }
@@ -170,20 +278,73 @@ public class LobbyController {
     private void onLoggedOut(Message msg) {
         ClientSession.get().setUser(null);
         ClientSession.get().setPlayerName(null);
+        subscriptions.disposeAll();
         SceneManager.get().show(Screen.LOGIN);
+    }
+
+    private void onFriendList(Message msg) {
+        String friendsEnc = msg.argCount() > 0 ? msg.arg(0) : "";
+        String reqsEnc = msg.argCount() > 1 ? msg.arg(1) : "";
+        lobbyModel.updateFriendsFromEncoded(friendsEnc, reqsEnc);
+        ClientSession.get().setFriends(lobbyModel.getFriends());
+
+        boolean hasRequests = !lobbyModel.getPendingRequests().isEmpty();
+        pendingRequestsBox.setVisible(hasRequests);
+        pendingRequestsBox.setManaged(hasRequests);
+    }
+
+    private void onFriendRequest(Message msg) {
+        String fromName = msg.argCount() > 0 ? msg.arg(0) : "";
+        messageLabel.setStyle("-fx-text-fill: #38a169;");
+        messageLabel.setText("🔔 Bạn nhận được lời mời kết bạn mới từ '" + fromName + "'!");
+        handleRefreshFriends();
+    }
+
+    private void onFriendAdded(Message msg) {
+        String friendName = msg.argCount() > 0 ? msg.arg(0) : "";
+        messageLabel.setStyle("-fx-text-fill: #38a169;");
+        messageLabel.setText("✓ Đã kết bạn thành công với '" + friendName + "'!");
+    }
+
+    private void onRoomInvite(Message msg) {
+        if (msg.argCount() < 2) return;
+        String roomId = msg.arg(0);
+        String fromUser = msg.arg(1);
+
+        Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
+        if (roomsTable.getScene() != null) {
+            alert.initOwner(roomsTable.getScene().getWindow());
+        }
+        alert.setTitle("Lời mời chơi Cờ Caro");
+        alert.setHeaderText("Bạn nhận được lời mời vào phòng " + roomId);
+        alert.setContentText("Người bạn '" + fromUser + "' đang chờ bạn trong phòng " + roomId + ". Tham gia ngay?");
+
+        ButtonType joinBtn = new ButtonType("Tham gia", ButtonBar.ButtonData.OK_DONE);
+        ButtonType declineBtn = new ButtonType("Từ chối", ButtonBar.ButtonData.CANCEL_CLOSE);
+        alert.getButtonTypes().setAll(joinBtn, declineBtn);
+
+        Optional<ButtonType> choice = alert.showAndWait();
+        if (choice.isPresent() && choice.get() == joinBtn) {
+            ClientSession.get().send(new Message(Command.JOIN_ROOM.name(), roomId));
+        }
     }
 
     private void onError(Message msg) {
         String code = msg.arg(0);
         String text = msg.argCount() > 1 ? msg.arg(1) : "";
-        String display;
-        switch (code) {
-            case "ALREADY_IN_ROOM" -> display = "Bạn hiện đang ở trong một phòng khác!";
-            case "ROOM_NOT_FOUND" -> display = "Phòng không tồn tại hoặc đã bị hủy!";
-            case "ROOM_FULL" -> display = "Phòng đã đủ 2 người chơi!";
-            case "NOT_LOGGED_IN" -> display = "Phiên đăng nhập đã hết hạn!";
-            default -> display = !text.isBlank() ? text : code;
-        }
+        String display = switch (code) {
+            case "ALREADY_IN_ROOM" -> "Bạn hiện đang ở trong một phòng khác!";
+            case "ROOM_NOT_FOUND" -> "Phòng không tồn tại hoặc đã bị hủy!";
+            case "ROOM_FULL" -> "Phòng đã đủ 2 người chơi!";
+            case "NOT_LOGGED_IN" -> "Phiên đăng nhập đã hết hạn!";
+            case "FRIEND_NOT_FOUND" -> "Không tìm thấy người chơi với email này!";
+            case "CANNOT_ADD_SELF" -> "Không thể tự kết bạn với chính mình!";
+            case "ALREADY_FRIENDS" -> "Hai bạn đã là bạn bè rồi!";
+            case "ALREADY_PENDING" -> "Bạn đã gửi lời mời trước đó rồi!";
+            case "FRIEND_OFFLINE" -> "Bạn bè hiện không trực tuyến!";
+            case "FRIEND_BUSY" -> "Bạn bè đang ở trong một phòng hoặc ván khác!";
+            default -> !text.isBlank() ? text : code;
+        };
         messageLabel.setStyle("-fx-text-fill: #e53e3e;");
         messageLabel.setText(display);
     }

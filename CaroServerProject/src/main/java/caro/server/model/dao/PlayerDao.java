@@ -48,6 +48,19 @@ public class PlayerDao {
         }
     }
 
+    public Optional<PlayerRecord> findByEmail(String email) throws SQLException {
+        if (email == null || email.isBlank()) return Optional.empty();
+        String sql = "SELECT id, username, password_hash, password_salt, email FROM players WHERE LOWER(email) = LOWER(?)";
+        try (Connection c = db.getConnection(); PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setString(1, email.trim());
+            try (ResultSet rs = ps.executeQuery()) {
+                if (!rs.next()) return Optional.empty();
+                return Optional.of(new PlayerRecord(rs.getInt("id"), rs.getString("username"),
+                        rs.getBytes("password_hash"), rs.getBytes("password_salt"), rs.getString("email")));
+            }
+        }
+    }
+
     public void touchLastLogin(int playerId) throws SQLException {
         try (Connection c = db.getConnection();
              PreparedStatement ps = c.prepareStatement("UPDATE players SET last_login = NOW() WHERE id = ?")) {

@@ -39,4 +39,20 @@ public class LobbyModelTest {
         model.updateFromEncoded(null);
         assertTrue(model.getRooms().isEmpty());
     }
+
+    @Test
+    void testUpdateFriendsFromEncoded() {
+        LobbyModel model = new LobbyModel();
+        model.updateFriendsFromEncoded("binh:binh@example.com:ONLINE;cuong:cuong@example.com:OFFLINE", "dung:dung@example.com");
+
+        assertEquals(2, model.getFriends().size());
+        assertEquals("binh", model.getFriends().get(0).username());
+        assertTrue(model.getFriends().get(0).online());
+        assertEquals("cuong", model.getFriends().get(1).username());
+        assertFalse(model.getFriends().get(1).online());
+
+        assertEquals(1, model.getPendingRequests().size());
+        assertEquals("dung", model.getPendingRequests().get(0).username());
+        assertEquals("dung@example.com", model.getPendingRequests().get(0).email());
+    }
 }
