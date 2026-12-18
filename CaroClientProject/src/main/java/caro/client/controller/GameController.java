@@ -265,7 +265,12 @@ public class GameController {
     @FXML
     private void back() {
         if (confirmDialog != null) confirmDialog.close();
+        if (!model.isOver()) {
+            ClientSession.get().send(new Message(Command.SURRENDER.name()));
+        }
+        ClientSession.get().send(new Message(Command.BACK_TO_LOBBY.name()));
+        ClientSession.get().setCurrentRoomId(null);
         subscriptions.disposeAll();
-        SceneManager.get().show(Screen.CONNECT);
+        SceneManager.get().show(ClientSession.get().isGuest() ? Screen.LOGIN : Screen.LOBBY);
     }
 }
