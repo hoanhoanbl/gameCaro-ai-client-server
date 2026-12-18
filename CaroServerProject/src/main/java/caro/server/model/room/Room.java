@@ -3,6 +3,10 @@ package caro.server.model.room;
 import caro.server.model.game.GameSession;
 import caro.server.model.player.Player;
 
+import java.util.Locale;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+
 public class Room {
     public enum Status {
         WAITING, PLAYING, FINISHED
@@ -15,18 +19,29 @@ public class Room {
     private volatile GameSession session;
     private final boolean vsBot;
     private final int botLevel;
+    private final boolean privateRoom;
+    private final Set<String> invitedPlayers = ConcurrentHashMap.newKeySet();
 
     public Room(String id, Player playerX) {
-        this(id, playerX, null, false, 0);
+        this(id, playerX, false);
+    }
+
+    public Room(String id, Player playerX, boolean privateRoom) {
+        this(id, playerX, null, false, 0, privateRoom);
     }
 
     public Room(String id, Player playerX, Player playerO, boolean vsBot, int botLevel) {
+        this(id, playerX, playerO, vsBot, botLevel, false);
+    }
+
+    public Room(String id, Player playerX, Player playerO, boolean vsBot, int botLevel, boolean privateRoom) {
         this.id = id;
         this.playerX = playerX;
         this.playerO = playerO;
         this.status = (playerO != null) ? Status.PLAYING : Status.WAITING;
         this.vsBot = vsBot;
         this.botLevel = botLevel;
+        this.privateRoom = privateRoom;
     }
 
     public String getId() { return id; }
@@ -48,6 +63,17 @@ public class Room {
 
     public boolean isVsBot() { return vsBot; }
     public int getBotLevel() { return botLevel; }
+    public boolean isPrivate() { return privateRoom; }
+
+    public void invite(String username) {
+        if (username != null && !username.isBlank()) {
+            invitedPlayers.add(username.toLowerCase(Locale.ROOT));
+        }
+    }
+
+    public boolean isInvited(String username) {
+        return username != null && invitedPlayers.contains(username.toLowerCase(Locale.ROOT));
+    }
 
     public boolean hasPlayer(Player p) {
         if (p == null) return false;

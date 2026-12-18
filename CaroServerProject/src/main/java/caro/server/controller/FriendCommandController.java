@@ -184,6 +184,7 @@ public class FriendCommandController implements CommandController {
             return;
         }
 
+        room.invite(target.getName());
         target.send(FriendMessages.roomInvite(room.getId(), from.getName()));
     }
 

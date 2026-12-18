@@ -151,7 +151,8 @@ public class LobbyController {
 
     @FXML
     public void handlePlayWithFriendMode() {
-        handleCreateRoom();
+        messageLabel.setText("");
+        ClientSession.get().send(new Message(Command.CREATE_ROOM.name(), "PRIVATE"));
     }
 
     @FXML
@@ -252,8 +253,8 @@ public class LobbyController {
         }
         pendingInviteFriend = selected.username();
         messageLabel.setStyle("-fx-text-fill: #3182ce;");
-        messageLabel.setText("Đang tạo phòng và mời " + selected.username() + "...");
-        ClientSession.get().send(new Message(Command.CREATE_ROOM.name()));
+        messageLabel.setText("Đang tạo phòng riêng và mời " + selected.username() + "...");
+        ClientSession.get().send(new Message(Command.CREATE_ROOM.name(), "PRIVATE"));
     }
 
     @FXML
