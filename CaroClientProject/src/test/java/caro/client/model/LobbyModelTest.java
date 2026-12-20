@@ -55,4 +55,21 @@ public class LobbyModelTest {
         assertEquals("dung", model.getPendingRequests().get(0).username());
         assertEquals("dung@example.com", model.getPendingRequests().get(0).email());
     }
+
+    @Test
+    void testUpdateHistoryFromEncoded() {
+        LobbyModel model = new LobbyModel();
+        model.updateHistoryFromEncoded("10,binh,X,WIN,FIVE,false,0,15,20/12/2026 10:00;11,BOT,X,LOSS,SURRENDER,true,2,12,20/12/2026 10:15");
+
+        assertEquals(2, model.getHistory().size());
+        HistoryItem first = model.getHistory().get(0);
+        assertEquals(10, first.id());
+        assertEquals("binh", first.getOpponentDisplay());
+        assertEquals("Thắng", first.getResultDisplay());
+        assertEquals("5 quân", first.getReasonDisplay());
+
+        HistoryItem second = model.getHistory().get(1);
+        assertEquals("BOT (Mức 2)", second.getOpponentDisplay());
+        assertEquals("Thua", second.getResultDisplay());
+    }
 }

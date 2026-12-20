@@ -13,6 +13,7 @@ public class LobbyModel {
     private final ObservableList<RoomInfo> rooms = FXCollections.observableArrayList();
     private final ObservableList<FriendInfo> friends = FXCollections.observableArrayList();
     private final ObservableList<FriendInfo> pendingRequests = FXCollections.observableArrayList();
+    private final ObservableList<HistoryItem> history = FXCollections.observableArrayList();
 
     public ObservableList<RoomInfo> getRooms() {
         return rooms;
@@ -24,6 +25,10 @@ public class LobbyModel {
 
     public ObservableList<FriendInfo> getPendingRequests() {
         return pendingRequests;
+    }
+
+    public ObservableList<HistoryItem> getHistory() {
+        return history;
     }
 
     /**
@@ -70,5 +75,34 @@ public class LobbyModel {
             }
         }
         pendingRequests.setAll(parsedRequests);
+    }
+
+    /**
+     * Phân tích dữ liệu từ gói {@code HISTORY_LIST|id,opp,symbol,result,reason,vsBot,level,moves,time;...}.
+     */
+    public void updateHistoryFromEncoded(String encoded) {
+        List<HistoryItem> parsed = new ArrayList<>();
+        if (encoded != null && !encoded.isBlank()) {
+            for (String item : encoded.split(";")) {
+                if (item.isBlank()) continue;
+                String[] parts = item.split(",", -1);
+                if (parts.length >= 9) {
+                    try {
+                        parsed.add(new HistoryItem(
+                                Integer.parseInt(parts[0].trim()),
+                                parts[1],
+                                parts[2],
+                                parts[3],
+                                parts[4],
+                                Boolean.parseBoolean(parts[5]),
+                                Integer.parseInt(parts[6].trim()),
+                                Integer.parseInt(parts[7].trim()),
+                                parts[8]
+                        ));
+                    } catch (NumberFormatException ignored) { }
+                }
+            }
+        }
+        history.setAll(parsed);
     }
 }

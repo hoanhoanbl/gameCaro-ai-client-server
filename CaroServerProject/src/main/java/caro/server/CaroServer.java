@@ -2,10 +2,12 @@ package caro.server;
 
 import caro.server.controller.FriendCommandController;
 import caro.server.controller.GameCommandController;
+import caro.server.controller.HistoryCommandController;
 import caro.server.controller.LobbyCommandController;
 import caro.server.model.auth.AuthService;
 import caro.server.model.dao.Database;
 import caro.server.model.dao.FriendDao;
+import caro.server.model.dao.HistoryDao;
 import caro.server.model.dao.MatchDao;
 import caro.server.model.dao.MySqlMatchRecorder;
 import caro.server.model.dao.PlayerDao;
@@ -32,12 +34,16 @@ public class CaroServer {
         AuthService auth = new AuthService(playerDao);
         MatchDao matchDao = new MatchDao(db);
         FriendDao friendDao = new FriendDao(db);
+        friendDao.ensureTable();
+        HistoryDao historyDao = new HistoryDao(db);
+        historyDao.ensureTable();
         RoomManager rooms = new RoomManager(new MySqlMatchRecorder(db));
         PlayerRegistry registry = new PlayerRegistry();
         CommandDispatcher dispatcher = new CommandDispatcher(auth, rooms, registry, matchDao);
         dispatcher.register(new GameCommandController(rooms));
         dispatcher.register(new LobbyCommandController(rooms, registry));
         dispatcher.register(new FriendCommandController(playerDao, friendDao, registry, rooms));
+        dispatcher.register(new HistoryCommandController(playerDao, historyDao));
 
         Thread udpThread = new Thread(new DiscoveryResponder(config.port), "CaroServer-UDP-Discovery");
         udpThread.setDaemon(true);

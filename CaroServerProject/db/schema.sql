@@ -46,6 +46,21 @@ CREATE TABLE IF NOT EXISTS friendships (
     CONSTRAINT fk_friend_action FOREIGN KEY (action_by) REFERENCES players(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
+-- Lịch sử chơi cá nhân (mỗi người chơi giữ bản sao riêng để có thể tự xóa)
+CREATE TABLE IF NOT EXISTS match_history (
+    id            INT AUTO_INCREMENT PRIMARY KEY,
+    player_id     INT NOT NULL,
+    opponent_name VARCHAR(32) NOT NULL,
+    my_symbol     ENUM('X','O') NOT NULL,
+    result        ENUM('WIN','LOSS','DRAW') NOT NULL,
+    reason        ENUM('FIVE','SURRENDER','LEFT','FULL') NOT NULL,
+    vs_bot        BOOLEAN NOT NULL DEFAULT FALSE,
+    bot_level     TINYINT NULL,
+    move_count    INT NOT NULL,
+    played_at     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_history_player FOREIGN KEY (player_id) REFERENCES players(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
 -- Tài khoản mẫu để kiểm thử (Mật khẩu cả 2 tài khoản đều là: 123456)
 INSERT IGNORE INTO players (id, username, password_hash, password_salt, email) VALUES
     (1, 'an', UNHEX('6ca9b1bab487bb700aa564caed82085857534019ae0128f42a974a1345768c93'), UNHEX('a1b2c3d4e5f60718293a4b5c6d7e8f90'), 'an@example.com'),
