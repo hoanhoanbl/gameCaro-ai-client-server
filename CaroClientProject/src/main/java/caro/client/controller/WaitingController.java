@@ -9,10 +9,16 @@ import caro.client.model.LobbyModel;
 import caro.common.protocol.Command;
 import caro.common.protocol.Message;
 import javafx.fxml.FXML;
+import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.VBox;
+import javafx.scene.paint.Color;
+import javafx.scene.shape.Circle;
 
 /**
  * Controller màn hình Phòng chờ (FE-08 + Mời bạn vào phòng).
@@ -46,7 +52,30 @@ public class WaitingController {
             @Override
             protected void updateItem(FriendInfo item, boolean empty) {
                 super.updateItem(item, empty);
-                setText(empty || item == null ? null : item.displayText());
+                if (empty || item == null) {
+                    setText(null);
+                    setGraphic(null);
+                    return;
+                }
+                Label nameLbl = new Label(item.username());
+                nameLbl.setStyle("-fx-font-weight: 800; -fx-font-size: 13.5px; -fx-text-fill: #1E2A47;");
+                Label emailLbl = new Label(item.email() != null ? item.email() : "");
+                emailLbl.setStyle("-fx-font-size: 11.5px; -fx-text-fill: #5B6377;");
+                VBox infoBox = new VBox(1, nameLbl, emailLbl);
+                HBox.setHgrow(infoBox, Priority.ALWAYS);
+
+                Circle dot = new Circle(3.5, item.online() ? Color.web("#1F7A3E") : Color.web("#5B6377"));
+                Label statusLbl = new Label(item.online() ? "Online" : "Offline");
+                statusLbl.setStyle(item.online()
+                        ? "-fx-font-size: 12px; -fx-font-weight: 700; -fx-text-fill: #1F7A3E;"
+                        : "-fx-font-size: 12px; -fx-text-fill: #5B6377;");
+                HBox statusBox = new HBox(5, dot, statusLbl);
+                statusBox.setAlignment(Pos.CENTER_RIGHT);
+
+                HBox row = new HBox(10, infoBox, statusBox);
+                row.setAlignment(Pos.CENTER_LEFT);
+                setText(null);
+                setGraphic(row);
             }
         });
 
