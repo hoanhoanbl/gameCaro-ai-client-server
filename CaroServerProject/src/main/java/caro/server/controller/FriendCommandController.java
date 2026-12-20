@@ -184,6 +184,7 @@ public class FriendCommandController implements CommandController {
             return;
         }
 
+        room.invite(target.getName());
         target.send(FriendMessages.roomInvite(room.getId(), from.getName()));
     }
 
@@ -192,6 +193,24 @@ public class FriendCommandController implements CommandController {
             sendFriendList(player, userId);
         } catch (SQLException e) {
             System.out.println("[DB] Lỗi gửi danh sách bạn bè: " + e.getMessage());
+        }
+    }
+
+    /**
+     * Đẩy lại {@code FRIEND_LIST} cho tất cả bạn bè đang online của {@code username}
+     * khi người này vừa đăng nhập, đăng xuất hoặc mất kết nối (đồng bộ [Online]/[Offline] tức thì).
+     */
+    public void notifyFriendsStatusChanged(String username) {
+        if (username == null || username.isBlank()) return;
+        try {
+            Optional<PlayerRecord> meOpt = playerDao.findByUsername(username);
+            if (meOpt.isEmpty()) return;
+            List<PlayerRecord> friends = friendDao.listFriends(meOpt.get().id());
+            for (PlayerRecord f : friends) {
+                registry.find(f.username()).ifPresent(fp -> sendFriendListQuietly(fp, f.id()));
+            }
+        } catch (SQLException e) {
+            System.out.println("[DB] Lỗi đồng bộ trạng thái bạn bè cho " + username + ": " + e.getMessage());
         }
     }
 

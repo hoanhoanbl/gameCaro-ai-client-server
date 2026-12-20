@@ -161,4 +161,32 @@ public class LobbyCommandControllerTest {
 
         assertEquals("PONG", player.last().command());
     }
+
+    @Test
+    void testPrivateRoomIsHiddenAndRestrictedToInvitedPlayers() {
+        TestPlayer host = new TestPlayer("Host");
+        TestPlayer stranger = new TestPlayer("Stranger");
+        TestPlayer invited = new TestPlayer("InvitedFriend");
+        registry.add(host);
+        registry.add(stranger);
+        registry.add(invited);
+
+        controller.handle(host, new Message("CREATE_ROOM", "PRIVATE"));
+        assertEquals("ROOM_CREATED", host.last().command());
+        String roomId = host.last().arg(0);
+
+        // Phòng riêng tư không được xuất hiện trong danh sách phòng công khai ở sảnh
+        assertFalse(roomManager.encodeRoomList().contains(roomId));
+
+        // Người lạ không được mời -> bị từ chối
+        controller.handle(stranger, new Message("JOIN_ROOM", roomId));
+        assertEquals("ERROR", stranger.last().command());
+        assertEquals("ROOM_PRIVATE", stranger.last().arg(0));
+
+        // Bạn được mời -> vào phòng và bắt đầu ván thành công
+        roomManager.findRoomById(roomId).invite("InvitedFriend");
+        controller.handle(invited, new Message("JOIN_ROOM", roomId));
+        assertEquals("GAME_START", invited.last().command());
+        assertEquals("GAME_START", host.last().command());
+    }
 }

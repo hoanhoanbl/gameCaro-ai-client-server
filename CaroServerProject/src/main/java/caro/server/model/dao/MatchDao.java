@@ -23,6 +23,32 @@ public class MatchDao {
         this.db = db;
     }
 
+    /** Tự động tạo bảng {@code matches} nếu CSDL đã khởi tạo từ GĐ1 (chỉ có bảng players). */
+    public void ensureTable() {
+        if (db == null) return;
+        String sql = """
+                CREATE TABLE IF NOT EXISTS matches (
+                    id          INT AUTO_INCREMENT PRIMARY KEY,
+                    player_x_id INT NOT NULL,
+                    player_o_id INT NULL,
+                    vs_bot      BOOLEAN NOT NULL DEFAULT FALSE,
+                    bot_level   TINYINT NULL,
+                    winner      ENUM('X','O','DRAW') NOT NULL,
+                    reason      ENUM('FIVE','SURRENDER','LEFT','FULL') NOT NULL,
+                    move_count  INT NOT NULL,
+                    started_at  DATETIME NOT NULL,
+                    ended_at    DATETIME NOT NULL,
+                    CONSTRAINT fk_match_x FOREIGN KEY (player_x_id) REFERENCES players(id),
+                    CONSTRAINT fk_match_o FOREIGN KEY (player_o_id) REFERENCES players(id)
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+                """;
+        try (Connection c = db.getConnection(); PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.execute();
+        } catch (SQLException e) {
+            System.out.println("[DB] Không thể kiểm tra/tạo bảng matches: " + e.getMessage());
+        }
+    }
+
     /**
      * Lưu một trận đấu đã kết thúc vào bảng {@code matches}.
      *

@@ -135,5 +135,39 @@ public class GameModelTest {
         assertEquals(Symbol.O, m.mySymbol.get());
         assertEquals(Symbol.X, m.currentTurn.get());
         assertFalse(m.isMyTurn());
+        assertEquals(0, m.getTotalMoves());
+        assertEquals(0, m.getReplayStep());
+    }
+
+    @Test
+    void replayStepsRebuildBoardAndClampBounds() {
+        GameModel m = new GameModel();
+        m.start(Symbol.X, "Bình", Symbol.X);
+        m.applyMove(Symbol.X, 7, 7, Symbol.O);
+        m.applyMove(Symbol.O, 7, 8, Symbol.X);
+        m.applyMove(Symbol.X, 8, 7, Symbol.O);
+        m.finish(Symbol.X, EndReason.SURRENDER, List.of());
+
+        assertEquals(3, m.getTotalMoves());
+        assertEquals(3, m.getReplayStep());
+        assertTrue(m.isViewingFinalStep());
+
+        m.showStep(1);
+        assertEquals(1, m.getReplayStep());
+        assertFalse(m.isViewingFinalStep());
+        assertEquals(Symbol.X, m.board.get(7, 7));
+        assertEquals(Symbol.EMPTY, m.board.get(7, 8));
+        assertEquals(new GameModel.Cell(7, 7), m.lastMove.get());
+
+        m.showStep(-5);   // clamp về 0
+        assertEquals(0, m.getReplayStep());
+        assertEquals(Symbol.EMPTY, m.board.get(7, 7));
+        assertNull(m.lastMove.get());
+
+        m.showStep(99);   // clamp về 3
+        assertEquals(3, m.getReplayStep());
+        assertTrue(m.isViewingFinalStep());
+        assertEquals(Symbol.X, m.board.get(8, 7));
+        assertEquals(new GameModel.Cell(8, 7), m.lastMove.get());
     }
 }

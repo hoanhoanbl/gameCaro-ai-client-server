@@ -33,8 +33,12 @@ public class RoomManager implements GameEndListener {
     }
 
     public Room createRoom(Player creator) {
+        return createRoom(creator, false);
+    }
+
+    public Room createRoom(Player creator, boolean privateRoom) {
         String id = "R" + idCounter.incrementAndGet();
-        Room room = new Room(id, creator);
+        Room room = new Room(id, creator, privateRoom);
         rooms.put(id, room);
         return room;
     }
@@ -128,13 +132,13 @@ public class RoomManager implements GameEndListener {
     }
 
     /**
-     * Danh sách phòng ở sảnh (chỉ hiện phòng người–người, không hiện phòng bot ẩn).
+     * Danh sách phòng ở sảnh (chỉ hiện phòng công khai, không hiện phòng bot ẩn hoặc phòng riêng tư mời bạn).
      * Định dạng theo mục 10.3: id:chủ_phòng:trạng_thái;… (rỗng nếu không có phòng nào).
      */
     public String encodeRoomList() {
         List<String> list = new ArrayList<>();
         for (Room r : rooms.values()) {
-            if (!r.isVsBot()) {
+            if (!r.isVsBot() && !r.isPrivate()) {
                 list.add(r.encode());
             }
         }

@@ -10,6 +10,7 @@ import caro.common.model.Board;
 import caro.common.model.EndReason;
 import caro.common.model.Symbol;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -20,6 +21,9 @@ import java.util.List;
 public class GameModel {
     /** Một ô trên bàn. */
     public record Cell(int row, int col) { }
+
+    /** Một nước đi trong ván để phục vụ tua lại sau trận. */
+    public record MoveRecord(Symbol symbol, int row, int col) { }
 
     /** Kết quả của mình so với người thắng server báo về. */
     public enum Result { WIN, LOSE, DRAW }
@@ -57,14 +61,23 @@ public class GameModel {
 
     /** Tăng sau mỗi thay đổi trên {@link #board} để View biết cần vẽ lại (Board không phải property). */
     private final ReadOnlyIntegerWrapper boardVersion = new ReadOnlyIntegerWrapper(0);
+    private final List<MoveRecord> moveHistory = new ArrayList<>();
+    private final ReadOnlyIntegerWrapper replayStep = new ReadOnlyIntegerWrapper(0);
+    private final ReadOnlyIntegerWrapper totalMoves = new ReadOnlyIntegerWrapper(0);
 
     public ReadOnlyIntegerProperty boardVersionProperty() { return boardVersion.getReadOnlyProperty(); }
+    public ReadOnlyIntegerProperty replayStepProperty() { return replayStep.getReadOnlyProperty(); }
+    public ReadOnlyIntegerProperty totalMovesProperty() { return totalMoves.getReadOnlyProperty(); }
+    public int getReplayStep() { return replayStep.get(); }
+    public int getTotalMoves() { return totalMoves.get(); }
+    public boolean isViewingFinalStep() { return replayStep.get() == moveHistory.size(); }
 
     /** Bắt đầu ván mới theo {@code GAME_START}: xóa bàn, đặt quân của mình và lượt đi đầu. */
     public void start(Symbol mine, String opponent, Symbol first) {
-        for (int r = 0; r < Board.SIZE; r++) {
-            for (int c = 0; c < Board.SIZE; c++) board.place(r, c, Symbol.EMPTY);
-        }
+        clearBoard();
+        moveHistory.clear();
+        replayStep.set(0);
+        totalMoves.set(0);
         mySymbol.set(mine);
         opponentName.set(opponent == null ? "" : opponent);
         currentTurn.set(first);
@@ -84,10 +97,39 @@ public class GameModel {
             throw new IllegalArgumentException("symbol phải là X hoặc O");
         }
         board.place(row, col, symbol);
+        moveHistory.add(new MoveRecord(symbol, row, col));
+        totalMoves.set(moveHistory.size());
+        replayStep.set(moveHistory.size());
         lastMove.set(new Cell(row, col));
         currentTurn.set(next);
         errorMessage.set("");
         boardVersion.set(boardVersion.get() + 1);
+    }
+
+    /**
+     * Tua bàn cờ tới bước {@code step} (0 = bàn trống, {@code totalMoves} = hết trận).
+     */
+    public void showStep(int step) {
+        int target = Math.max(0, Math.min(step, moveHistory.size()));
+        clearBoard();
+        for (int i = 0; i < target; i++) {
+            MoveRecord m = moveHistory.get(i);
+            board.place(m.row(), m.col(), m.symbol());
+        }
+        if (target == 0) {
+            lastMove.set(null);
+        } else {
+            MoveRecord last = moveHistory.get(target - 1);
+            lastMove.set(new Cell(last.row(), last.col()));
+        }
+        replayStep.set(target);
+        boardVersion.set(boardVersion.get() + 1);
+    }
+
+    private void clearBoard() {
+        for (int r = 0; r < Board.SIZE; r++) {
+            for (int c = 0; c < Board.SIZE; c++) board.place(r, c, Symbol.EMPTY);
+        }
     }
 
     /**

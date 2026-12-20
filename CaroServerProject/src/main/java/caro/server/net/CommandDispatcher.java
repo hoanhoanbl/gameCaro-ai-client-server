@@ -21,6 +21,7 @@ import java.sql.SQLException;
 import java.util.EnumMap;
 import java.util.Map;
 import java.util.Objects;
+import java.util.function.Consumer;
 
 /** Nhận lệnh từ client, kiểm tra quyền theo trạng thái người gửi, gọi service/controller tương ứng. */
 public class CommandDispatcher {
@@ -29,6 +30,7 @@ public class CommandDispatcher {
     private final PlayerRegistry registry;
     private final MatchDao matchDao;
     private final Map<Command, CommandController> controllers = new EnumMap<>(Command.class);
+    private volatile Consumer<String> onPresenceChanged;
 
     public CommandDispatcher(AuthService auth, RoomManager rooms, PlayerRegistry registry) {
         this(auth, rooms, registry, null);
@@ -39,6 +41,18 @@ public class CommandDispatcher {
         this.rooms = Objects.requireNonNull(rooms, "rooms");
         this.registry = Objects.requireNonNull(registry, "registry");
         this.matchDao = matchDao;
+    }
+
+    /** Đăng ký callback khi có người chơi đăng nhập / đăng xuất / mất kết nối (để đồng bộ bạn bè online/offline). */
+    public void setOnPresenceChanged(Consumer<String> onPresenceChanged) {
+        this.onPresenceChanged = onPresenceChanged;
+    }
+
+    private void notifyPresence(String username) {
+        Consumer<String> cb = this.onPresenceChanged;
+        if (cb != null && username != null) {
+            cb.accept(username);
+        }
     }
 
     /** @return false nếu server nên đóng kết nối (lệnh QUIT). */
@@ -125,6 +139,7 @@ public class CommandDispatcher {
             p.send(AuthMessages.welcome(record.username(), record.email(), stats.wins(), stats.losses(), stats.draws()));
             p.send(LobbyMessages.roomList(rooms.encodeRoomList()));
             System.out.println("[AUTH] Đăng nhập: " + record.username());
+            notifyPresence(record.username());
         } catch (AuthException e) {
             p.send(ErrorMessages.error(e.code(), "Đăng nhập thất bại"));
         }
@@ -135,11 +150,13 @@ public class CommandDispatcher {
             p.send(ErrorMessages.error("IN_GAME", "Hãy rời phòng/ván trước khi đăng xuất"));
             return;
         }
-        auth.logout(p.getName());
+        String username = p.getName();
+        auth.logout(username);
         registry.remove(p);
-        System.out.println("[AUTH] Đăng xuất: " + p.getName());
+        System.out.println("[AUTH] Đăng xuất: " + username);
         p.logout();
         p.send(AuthMessages.loggedOut());
+        notifyPresence(username);
     }
 
     /**
@@ -159,8 +176,10 @@ public class CommandDispatcher {
 
         registry.remove(p);
         if (p.isLoggedIn()) {
-            auth.logout(p.getName());
-            System.out.println("[AUTH] Mất kết nối, dọn tài khoản: " + p.getName());
+            String username = p.getName();
+            auth.logout(username);
+            System.out.println("[AUTH] Mất kết nối, dọn tài khoản: " + username);
+            notifyPresence(username);
         }
     }
 }

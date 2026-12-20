@@ -62,7 +62,11 @@ public class MySqlMatchRecorder implements MatchRecorder {
             String reason = result.reason().name();
             Integer level = (vsBot && botLevel > 0) ? botLevel : null;
 
-            matchDao.insert(xRec.get().id(), oId, vsBot, level, winner, reason, moveCount, startedAt, endedAt);
+            try {
+                matchDao.insert(xRec.get().id(), oId, vsBot, level, winner, reason, moveCount, startedAt, endedAt);
+            } catch (SQLException | RuntimeException e) {
+                System.out.println("[DB] Lỗi ghi bảng matches: " + e.getMessage());
+            }
 
             if (historyDao != null) {
                 String xOutcome = outcomeFor(Symbol.X, result.winner());
