@@ -5,6 +5,7 @@ import caro.client.app.Screen;
 import caro.client.model.ClientSession;
 import caro.client.model.FriendInfo;
 import caro.client.model.GameInfo;
+import caro.client.model.HistoryItem;
 import caro.client.model.LobbyModel;
 import caro.client.model.RoomInfo;
 import caro.client.model.User;
@@ -41,6 +42,14 @@ public class LobbyController {
     @FXML private VBox pendingRequestsBox;
     @FXML private ListView<FriendInfo> requestsListView;
     @FXML private ListView<FriendInfo> friendsListView;
+
+    @FXML private TableView<HistoryItem> historyTable;
+    @FXML private TableColumn<HistoryItem, String> histOpponentCol;
+    @FXML private TableColumn<HistoryItem, String> histSymbolCol;
+    @FXML private TableColumn<HistoryItem, String> histResultCol;
+    @FXML private TableColumn<HistoryItem, String> histReasonCol;
+    @FXML private TableColumn<HistoryItem, String> histMovesCol;
+    @FXML private TableColumn<HistoryItem, String> histTimeCol;
 
     private final LobbyModel lobbyModel = new LobbyModel();
     private final BusSubscriptions subscriptions = new BusSubscriptions();
@@ -102,6 +111,15 @@ public class LobbyController {
             }
         });
 
+        // Cấu hình bảng lịch sử đấu
+        histOpponentCol.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().getOpponentDisplay()));
+        histSymbolCol.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().mySymbol()));
+        histResultCol.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().getResultDisplay()));
+        histReasonCol.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().getReasonDisplay()));
+        histMovesCol.setCellValueFactory(d -> new SimpleStringProperty(String.valueOf(d.getValue().moveCount())));
+        histTimeCol.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().playedAt()));
+        historyTable.setItems(lobbyModel.getHistory());
+
         // Cấu hình danh sách độ khó bot
         difficultyComboBox.setItems(FXCollections.observableArrayList(
                 "1 - Dễ (Heuristic)",
@@ -120,12 +138,15 @@ public class LobbyController {
                 .on(Command.FRIEND_REQUEST, this::onFriendRequest)
                 .on(Command.FRIEND_ADDED, this::onFriendAdded)
                 .on(Command.ROOM_INVITE, this::onRoomInvite)
+                .on(Command.HISTORY_LIST, this::onHistoryList)
+                .on(Command.HISTORY_DELETED, this::onHistoryDeleted)
                 .on(Command.ERROR, this::onError)
                 .bindTo(roomsTable);
 
-        // Tự động yêu cầu danh sách phòng và bạn bè khi vào sảnh
+        // Tự động yêu cầu danh sách phòng, bạn bè và lịch sử đấu khi vào sảnh
         handleRefresh();
         handleRefreshFriends();
+        handleRefreshHistory();
     }
 
     @FXML
@@ -327,6 +348,57 @@ public class LobbyController {
         if (choice.isPresent() && choice.get() == joinBtn) {
             ClientSession.get().send(new Message(Command.JOIN_ROOM.name(), roomId));
         }
+    }
+
+    @FXML
+    public void handleRefreshHistory() {
+        if (!ClientSession.get().isGuest()) {
+            ClientSession.get().send(new Message(Command.LIST_HISTORY.name()));
+        }
+    }
+
+    @FXML
+    public void handleDeleteSelectedHistory() {
+        HistoryItem selected = historyTable.getSelectionModel().getSelectedItem();
+        if (selected == null) {
+            messageLabel.setStyle("-fx-text-fill: #e53e3e;");
+            messageLabel.setText("Vui lòng chọn một trận trong bảng lịch sử để xóa!");
+            return;
+        }
+        ClientSession.get().send(new Message(Command.DELETE_HISTORY.name(), String.valueOf(selected.id())));
+    }
+
+    @FXML
+    public void handleDeleteAllHistory() {
+        if (lobbyModel.getHistory().isEmpty()) {
+            messageLabel.setStyle("-fx-text-fill: #718096;");
+            messageLabel.setText("Lịch sử đấu đang trống!");
+            return;
+        }
+        Alert confirm = new Alert(Alert.AlertType.CONFIRMATION);
+        if (historyTable.getScene() != null) {
+            confirm.initOwner(historyTable.getScene().getWindow());
+        }
+        confirm.setTitle("Xác nhận xóa lịch sử");
+        confirm.setHeaderText("Xóa toàn bộ lịch sử đấu?");
+        confirm.setContentText("Hành động này sẽ xóa sạch toàn bộ lịch sử đấu cá nhân của bạn.");
+        Optional<ButtonType> res = confirm.showAndWait();
+        if (res.isPresent() && res.get() == ButtonType.OK) {
+            ClientSession.get().send(new Message(Command.DELETE_HISTORY.name(), "ALL"));
+        }
+    }
+
+    private void onHistoryList(Message msg) {
+        String encoded = msg.argCount() > 0 ? msg.arg(0) : "";
+        lobbyModel.updateHistoryFromEncoded(encoded);
+    }
+
+    private void onHistoryDeleted(Message msg) {
+        String target = msg.argCount() > 0 ? msg.arg(0) : "";
+        messageLabel.setStyle("-fx-text-fill: #38a169;");
+        messageLabel.setText("ALL".equalsIgnoreCase(target)
+                ? "✓ Đã xóa toàn bộ lịch sử đấu cá nhân!"
+                : "✓ Đã xóa trận đấu khỏi lịch sử!");
     }
 
     private void onError(Message msg) {

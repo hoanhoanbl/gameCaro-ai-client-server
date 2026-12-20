@@ -45,36 +45,71 @@
                 </HBox>
             </VBox>
 
-            <!-- Bảng danh sách phòng đấu -->
-            <VBox spacing="10" VBox.vgrow="ALWAYS"
-                  style="-fx-background-color: white; -fx-padding: 14; -fx-background-radius: 10; -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.06), 8, 0, 0, 3);">
-                <HBox alignment="CENTER_LEFT">
-                    <VBox HBox.hgrow="ALWAYS">
-                        <Label text="Danh sách phòng online" style="-fx-font-size: 15px; -fx-font-weight: bold; -fx-text-fill: #2d3748;"/>
-                        <Label text="Nhấp đúp vào phòng trống hoặc tạo phòng mới để chơi" style="-fx-font-size: 11px; -fx-text-fill: #718096;"/>
+            <!-- TabPane: Danh sách phòng online & Lịch sử đấu cá nhân -->
+            <TabPane tabClosingPolicy="UNAVAILABLE" VBox.vgrow="ALWAYS"
+                     style="-fx-background-color: white; -fx-background-radius: 10; -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.06), 8, 0, 0, 3);">
+                <Tab text="🏠 Phòng đấu online">
+                    <VBox spacing="10" style="-fx-padding: 12;">
+                        <HBox alignment="CENTER_LEFT">
+                            <VBox HBox.hgrow="ALWAYS">
+                                <Label text="Danh sách phòng online" style="-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #2d3748;"/>
+                                <Label text="Nhấp đúp vào phòng trống hoặc tạo phòng mới để chơi" style="-fx-font-size: 11px; -fx-text-fill: #718096;"/>
+                            </VBox>
+                            <Button text="Làm mới" onAction="#handleRefresh"
+                                    style="-fx-pref-height: 28px; -fx-background-color: #edf2f7; -fx-text-fill: #4a5568; -fx-cursor: hand; -fx-background-radius: 6; -fx-font-size: 12px;"/>
+                        </HBox>
+
+                        <TableView fx:id="roomsTable" VBox.vgrow="ALWAYS" style="-fx-background-radius: 6;">
+                            <columns>
+                                <TableColumn fx:id="roomIdCol" text="Mã phòng" prefWidth="85" style="-fx-alignment: CENTER;"/>
+                                <TableColumn fx:id="ownerCol" text="Chủ phòng" prefWidth="175" style="-fx-alignment: CENTER-LEFT;"/>
+                                <TableColumn fx:id="statusCol" text="Trạng thái" prefWidth="130" style="-fx-alignment: CENTER;"/>
+                            </columns>
+                            <placeholder>
+                                <Label text="Hiện chưa có phòng đấu nào. Hãy tạo phòng để bắt đầu!" style="-fx-text-fill: #a0aec0; -fx-font-size: 12px;"/>
+                            </placeholder>
+                        </TableView>
+
+                        <HBox spacing="10" alignment="CENTER_RIGHT">
+                            <Button fx:id="createRoomBtn" text="➕ Tạo phòng mới" onAction="#handleCreateRoom"
+                                    style="-fx-pref-height: 34px; -fx-background-color: #3182ce; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand; -fx-background-radius: 6; -fx-padding: 0 14;"/>
+                            <Button fx:id="joinRoomBtn" text="Vào phòng" onAction="#handleJoinRoom"
+                                    style="-fx-pref-height: 34px; -fx-background-color: #38a169; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand; -fx-background-radius: 6; -fx-padding: 0 14;"/>
+                        </HBox>
                     </VBox>
-                    <Button text="Làm mới" onAction="#handleRefresh"
-                            style="-fx-pref-height: 28px; -fx-background-color: #edf2f7; -fx-text-fill: #4a5568; -fx-cursor: hand; -fx-background-radius: 6; -fx-font-size: 12px;"/>
-                </HBox>
+                </Tab>
 
-                <TableView fx:id="roomsTable" VBox.vgrow="ALWAYS" style="-fx-background-radius: 6;">
-                    <columns>
-                        <TableColumn fx:id="roomIdCol" text="Mã phòng" prefWidth="90" style="-fx-alignment: CENTER;"/>
-                        <TableColumn fx:id="ownerCol" text="Chủ phòng" prefWidth="180" style="-fx-alignment: CENTER-LEFT;"/>
-                        <TableColumn fx:id="statusCol" text="Trạng thái" prefWidth="130" style="-fx-alignment: CENTER;"/>
-                    </columns>
-                    <placeholder>
-                        <Label text="Hiện chưa có phòng đấu nào. Hãy tạo phòng để bắt đầu!" style="-fx-text-fill: #a0aec0; -fx-font-size: 12px;"/>
-                    </placeholder>
-                </TableView>
+                <Tab text="📜 Lịch sử đấu">
+                    <VBox spacing="10" style="-fx-padding: 12;">
+                        <HBox alignment="CENTER_LEFT">
+                            <Label text="Lịch sử các trận đã đấu" style="-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #2d3748;" HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
+                            <Button text="↻ Tải lại" onAction="#handleRefreshHistory"
+                                    style="-fx-pref-height: 28px; -fx-background-color: #edf2f7; -fx-text-fill: #4a5568; -fx-cursor: hand; -fx-background-radius: 6; -fx-font-size: 12px;"/>
+                        </HBox>
 
-                <HBox spacing="10" alignment="CENTER_RIGHT">
-                    <Button fx:id="createRoomBtn" text="➕ Tạo phòng mới" onAction="#handleCreateRoom"
-                            style="-fx-pref-height: 34px; -fx-background-color: #3182ce; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand; -fx-background-radius: 6; -fx-padding: 0 14;"/>
-                    <Button fx:id="joinRoomBtn" text="Vào phòng" onAction="#handleJoinRoom"
-                            style="-fx-pref-height: 34px; -fx-background-color: #38a169; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand; -fx-background-radius: 6; -fx-padding: 0 14;"/>
-                </HBox>
-            </VBox>
+                        <TableView fx:id="historyTable" VBox.vgrow="ALWAYS" style="-fx-background-radius: 6;">
+                            <columns>
+                                <TableColumn fx:id="histOpponentCol" text="Đối thủ" prefWidth="115" style="-fx-alignment: CENTER-LEFT;"/>
+                                <TableColumn fx:id="histSymbolCol" text="Quân" prefWidth="50" style="-fx-alignment: CENTER;"/>
+                                <TableColumn fx:id="histResultCol" text="Kết quả" prefWidth="70" style="-fx-alignment: CENTER;"/>
+                                <TableColumn fx:id="histReasonCol" text="Lý do" prefWidth="80" style="-fx-alignment: CENTER;"/>
+                                <TableColumn fx:id="histMovesCol" text="Nước" prefWidth="50" style="-fx-alignment: CENTER;"/>
+                                <TableColumn fx:id="histTimeCol" text="Thời gian" prefWidth="120" style="-fx-alignment: CENTER;"/>
+                            </columns>
+                            <placeholder>
+                                <Label text="Chưa có lịch sử đấu nào." style="-fx-text-fill: #a0aec0; -fx-font-size: 12px;"/>
+                            </placeholder>
+                        </TableView>
+
+                        <HBox spacing="10" alignment="CENTER_RIGHT">
+                            <Button text="🗑 Xóa trận đã chọn" onAction="#handleDeleteSelectedHistory"
+                                    style="-fx-pref-height: 32px; -fx-background-color: #ed8936; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand; -fx-background-radius: 6; -fx-font-size: 12px;"/>
+                            <Button text="🗑 Xóa tất cả lịch sử" onAction="#handleDeleteAllHistory"
+                                    style="-fx-pref-height: 32px; -fx-background-color: #e53e3e; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand; -fx-background-radius: 6; -fx-font-size: 12px;"/>
+                        </HBox>
+                    </VBox>
+                </Tab>
+            </TabPane>
         </VBox>
 
         <!-- CỘT PHẢI: Kết bạn bằng Email + Danh sách bạn bè + Thống kê -->
