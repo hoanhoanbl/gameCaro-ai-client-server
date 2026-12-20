@@ -1,11 +1,15 @@
 package caro.client.controller;
 
+import javafx.animation.KeyFrame;
+import javafx.animation.Timeline;
 import javafx.beans.binding.Bindings;
 import javafx.fxml.FXML;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
+import javafx.scene.layout.VBox;
+import javafx.util.Duration;
 import caro.client.app.Screen;
 import caro.client.app.SceneManager;
 import caro.client.model.ClientSession;
@@ -34,12 +38,16 @@ public class GameController {
     @FXML private Label errorLabel;
     @FXML private Node chat;
     @FXML private Button surrenderButton;
+    @FXML private VBox replayBox;
+    @FXML private Label replayStepLabel;
+    @FXML private Button autoPlayBtn;
 
     private final GameModel model = new GameModel();
     private final BusSubscriptions subscriptions = new BusSubscriptions();
     private boolean dialogOpen;        // hộp thoại kết quả đang mở
     private boolean opponentGone;      // đối thủ đã rời phòng: không còn Chơi lại
     private Dialog<Boolean> confirmDialog;   // hộp thoại xác nhận đầu hàng đang mở, null nếu không có
+    private Timeline replayTimeline;
 
     @FXML
     public void initialize() {
@@ -67,6 +75,16 @@ public class GameController {
                 this::turnText, model.currentTurn, model.mySymbol, model.outcome));
         errorLabel.textProperty().bind(model.errorMessage);
         surrenderButton.disableProperty().bind(model.outcome.isNotNull());   // hết ván thì không đầu hàng được
+
+        if (replayBox != null) {
+            replayBox.visibleProperty().bind(model.outcome.isNotNull());
+            replayBox.managedProperty().bind(model.outcome.isNotNull());
+        }
+        if (replayStepLabel != null) {
+            replayStepLabel.textProperty().bind(Bindings.createStringBinding(
+                    () -> "Bước: " + model.getReplayStep() + " / " + model.getTotalMoves(),
+                    model.replayStepProperty(), model.totalMovesProperty()));
+        }
 
         // Tự hủy đăng ký khi màn hình bị thay, kể cả khi controller khác chuyển màn hình.
         subscriptions.on(Command.MOVED, this::handleMoved)
@@ -144,6 +162,7 @@ public class GameController {
         }
         ClientSession.get().setCurrentGame(info);
         opponentGone = false;
+        stopAutoPlay();
         model.start(parseSymbol(info.mySymbol(), Symbol.X), info.opponentName(), parseSymbol(info.firstSymbol(), Symbol.X));
     }
 
@@ -263,7 +282,62 @@ public class GameController {
     }
 
     @FXML
+    private void replayFirst() {
+        stopAutoPlay();
+        model.showStep(0);
+    }
+
+    @FXML
+    private void replayPrev() {
+        stopAutoPlay();
+        model.showStep(model.getReplayStep() - 1);
+    }
+
+    @FXML
+    private void replayNext() {
+        stopAutoPlay();
+        model.showStep(model.getReplayStep() + 1);
+    }
+
+    @FXML
+    private void replayLast() {
+        stopAutoPlay();
+        model.showStep(model.getTotalMoves());
+    }
+
+    @FXML
+    private void toggleAutoPlay() {
+        if (replayTimeline != null) {
+            stopAutoPlay();
+            return;
+        }
+        if (model.getTotalMoves() == 0) return;
+        if (model.getReplayStep() >= model.getTotalMoves()) {
+            model.showStep(0);
+        }
+        if (autoPlayBtn != null) autoPlayBtn.setText("⏸ Dừng");
+        replayTimeline = new Timeline(new KeyFrame(Duration.millis(600), e -> {
+            int next = model.getReplayStep() + 1;
+            model.showStep(next);
+            if (next >= model.getTotalMoves()) {
+                stopAutoPlay();
+            }
+        }));
+        replayTimeline.setCycleCount(Timeline.INDEFINITE);
+        replayTimeline.play();
+    }
+
+    private void stopAutoPlay() {
+        if (replayTimeline != null) {
+            replayTimeline.stop();
+            replayTimeline = null;
+        }
+        if (autoPlayBtn != null) autoPlayBtn.setText("▶ Tự phát");
+    }
+
+    @FXML
     private void back() {
+        stopAutoPlay();
         if (confirmDialog != null) confirmDialog.close();
         if (!model.isOver()) {
             ClientSession.get().send(new Message(Command.SURRENDER.name()));

@@ -22,6 +22,24 @@
             <Label fx:id="errorLabel" styleClass="error-label" wrapText="true"/>
             <Button fx:id="surrenderButton" text="Đầu hàng" onAction="#surrender" styleClass="surrender-button"/>
             <Button text="Về màn hình đầu" onAction="#back"/>
+
+            <!-- Điều khiển tua lại từng bước sau trận -->
+            <VBox fx:id="replayBox" spacing="6" visible="false" managed="false"
+                  style="-fx-background-color: #edf2f7; -fx-padding: 8; -fx-background-radius: 6; -fx-border-color: #cbd5e0; -fx-border-radius: 6;">
+                <HBox alignment="CENTER_LEFT">
+                    <Label text="⏪ Tua lại trận đấu" style="-fx-font-weight: bold; -fx-font-size: 12px; -fx-text-fill: #2d3748;" HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
+                    <Label fx:id="replayStepLabel" text="Bước: 0 / 0" style="-fx-font-size: 12px; -fx-text-fill: #4a5568;"/>
+                </HBox>
+                <HBox spacing="4" alignment="CENTER">
+                    <Button text="⏮" onAction="#replayFirst" style="-fx-cursor: hand; -fx-font-size: 12px;"/>
+                    <Button text="◀" onAction="#replayPrev" style="-fx-cursor: hand; -fx-font-size: 12px;"/>
+                    <Button text="▶" onAction="#replayNext" style="-fx-cursor: hand; -fx-font-size: 12px;"/>
+                    <Button text="⏭" onAction="#replayLast" style="-fx-cursor: hand; -fx-font-size: 12px;"/>
+                    <Button fx:id="autoPlayBtn" text="▶ Tự phát" onAction="#toggleAutoPlay" maxWidth="Infinity" HBox.hgrow="ALWAYS"
+                            style="-fx-cursor: hand; -fx-font-size: 12px; -fx-background-color: #3182ce; -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 4;"/>
+                </HBox>
+            </VBox>
+
             <fx:include fx:id="chat" source="chat.fxml"/>
         </VBox>
     </right>

@@ -46,6 +46,7 @@ public class BoardCanvas extends Canvas {
         model.boardVersionProperty().addListener((obs, o, n) -> draw());
         model.lastMove.addListener((obs, o, n) -> draw());
         model.outcome.addListener((obs, o, n) -> draw());
+        model.replayStepProperty().addListener((obs, o, n) -> draw());
         draw();
     }
 
@@ -63,7 +64,7 @@ public class BoardCanvas extends Canvas {
             g.fillRect(PAD + last.col() * CELL, PAD + last.row() * CELL, CELL, CELL);
         }
 
-        List<GameModel.Cell> winLine = model == null || model.outcome.get() == null
+        List<GameModel.Cell> winLine = model == null || model.outcome.get() == null || !model.isViewingFinalStep()
                 ? List.of() : model.outcome.get().winLine();
         g.setFill(WIN_CELL);
         for (GameModel.Cell c : winLine) {
