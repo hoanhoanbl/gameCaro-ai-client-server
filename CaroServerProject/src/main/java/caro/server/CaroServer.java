@@ -33,6 +33,7 @@ public class CaroServer {
         PlayerDao playerDao = new PlayerDao(db);
         AuthService auth = new AuthService(playerDao);
         MatchDao matchDao = new MatchDao(db);
+        matchDao.ensureTable();
         FriendDao friendDao = new FriendDao(db);
         friendDao.ensureTable();
         HistoryDao historyDao = new HistoryDao(db);
