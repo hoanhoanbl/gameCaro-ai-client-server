@@ -196,4 +196,26 @@ class FriendCommandControllerTest {
         assertEquals("ERROR", an.last().command());
         assertEquals("FRIEND_OFFLINE", an.last().arg(0));
     }
+
+    @Test
+    void notifyFriendsStatusChangedPushesOnlineAndOfflineUpdates() {
+        TestPlayer an = new TestPlayer("an");
+        TestPlayer binh = new TestPlayer("binh");
+        registry.add(an);
+        friendDao.sendRequest(1, 2);
+        friendDao.acceptRequest(2, 1);
+        an.inbox.clear();
+
+        // binh vừa đăng nhập -> an nhận FRIEND_LIST có binh [ONLINE]
+        registry.add(binh);
+        controller.notifyFriendsStatusChanged("binh");
+        assertNotNull(an.last());
+        assertEquals("FRIEND_LIST", an.last().command());
+        assertTrue(an.last().arg(0).contains("binh:binh@example.com:ONLINE"));
+
+        // binh đăng xuất / mất kết nối -> an nhận FRIEND_LIST có binh [OFFLINE]
+        registry.remove(binh);
+        controller.notifyFriendsStatusChanged("binh");
+        assertTrue(an.last().arg(0).contains("binh:binh@example.com:OFFLINE"));
+    }
 }
