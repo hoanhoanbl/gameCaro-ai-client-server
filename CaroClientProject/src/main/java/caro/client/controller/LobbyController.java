@@ -133,8 +133,12 @@ public class LobbyController {
                 CheckBox cb = new CheckBox();
                 cb.setSelected(checked);
                 cb.setOnAction(e -> {
-                    if (cb.isSelected()) checkedFriends.add(item.username());
-                    else checkedFriends.remove(item.username());
+                    if (cb.isSelected()) {
+                        checkedFriends.clear();
+                        checkedFriends.add(item.username());
+                    } else {
+                        checkedFriends.remove(item.username());
+                    }
                     updateInviteButtonState();
                     friendsListView.refresh();
                 });
@@ -316,9 +320,14 @@ public class LobbyController {
 
     private void updateInviteButtonState() {
         if (inviteSelectedBtn == null) return;
-        int count = checkedFriends.size();
-        inviteSelectedBtn.setText("Tạo phòng & mời bạn đã chọn (" + count + ")");
-        inviteSelectedBtn.setDisable(count == 0);
+        if (checkedFriends.isEmpty()) {
+            inviteSelectedBtn.setText("Tạo phòng & mời bạn đã chọn");
+            inviteSelectedBtn.setDisable(true);
+        } else {
+            String target = checkedFriends.iterator().next();
+            inviteSelectedBtn.setText("Tạo phòng & mời " + target);
+            inviteSelectedBtn.setDisable(false);
+        }
     }
 
     @FXML
