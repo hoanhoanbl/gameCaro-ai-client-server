@@ -8,6 +8,8 @@ import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.util.Duration;
 import caro.client.app.Screen;
@@ -37,10 +39,18 @@ public class GameController {
     @FXML private Label turnLabel;
     @FXML private Label errorLabel;
     @FXML private Node chat;
+    @FXML private Region botSpacer;
     @FXML private Button surrenderButton;
     @FXML private VBox replayBox;
     @FXML private Label replayStepLabel;
     @FXML private Button autoPlayBtn;
+    @FXML private HBox playerXRow;
+    @FXML private Label playerXNameLabel;
+    @FXML private Label playerXTurnBadge;
+    @FXML private HBox playerORow;
+    @FXML private Label playerONameLabel;
+    @FXML private Label playerOTurnBadge;
+    @FXML private Label moveCountLabel;
 
     private final GameModel model = new GameModel();
     private final BusSubscriptions subscriptions = new BusSubscriptions();
@@ -59,22 +69,35 @@ public class GameController {
             model.start(Symbol.X, "", Symbol.X);   // mở thẳng màn hình khi chưa có GAME_START
         }
 
-        if (chat != null && info != null && info.vsBot()) {   // đấu với máy thì không có ai để chat
+        boolean vsBot = info != null && info.vsBot();
+        if (chat != null && vsBot) {   // đấu với máy thì không có ai để chat
             chat.setVisible(false);
             chat.setManaged(false);
+        }
+        if (botSpacer != null) {
+            botSpacer.setVisible(vsBot);
+            botSpacer.setManaged(vsBot);
         }
 
         boardCanvas.setModel(model);
         boardCanvas.setOnCellClicked(this::sendMove);
 
-        infoLabel.textProperty().bind(Bindings.createStringBinding(
-                () -> "Bạn cầm " + model.mySymbol.get()
-                        + (model.opponentName.get().isEmpty() ? "" : " - Đối thủ: " + model.opponentName.get()),
-                model.mySymbol, model.opponentName));
+        infoLabel.setText(vsBot ? "Cờ Caro · Ván đấu với robot" : "Cờ Caro · Ván đấu online");
         turnLabel.textProperty().bind(Bindings.createStringBinding(
                 this::turnText, model.currentTurn, model.mySymbol, model.outcome));
+        if (moveCountLabel != null) {
+            moveCountLabel.textProperty().bind(Bindings.createStringBinding(
+                    () -> "Nước thứ " + model.getTotalMoves() + " · Xếp đủ 5 quân liên tiếp để thắng",
+                    model.totalMovesProperty()));
+        }
         errorLabel.textProperty().bind(model.errorMessage);
         surrenderButton.disableProperty().bind(model.outcome.isNotNull());   // hết ván thì không đầu hàng được
+
+        updatePlayerRows();
+        model.mySymbol.addListener((obs, o, n) -> updatePlayerRows());
+        model.opponentName.addListener((obs, o, n) -> updatePlayerRows());
+        model.currentTurn.addListener((obs, o, n) -> updatePlayerRows());
+        model.outcome.addListener((obs, o, n) -> updatePlayerRows());
 
         if (replayBox != null) {
             replayBox.visibleProperty().bind(model.outcome.isNotNull());
@@ -96,6 +119,27 @@ public class GameController {
                 .on(Command.BACK_TO_LOGIN, msg -> leaveTo(screenAfter(Command.BACK_TO_LOGIN, model.isOver())))
                 .on(Command.ROOM_LIST, msg -> leaveTo(screenAfter(Command.ROOM_LIST, model.isOver())))
                 .bindTo(boardCanvas);
+    }
+
+    private void updatePlayerRows() {
+        if (playerXRow == null || playerORow == null) return;
+        Symbol me = model.mySymbol.get();
+        String opp = model.opponentName.get();
+        String oppDisplay = (opp == null || opp.isBlank()) ? "Đối thủ" : ("BOT".equalsIgnoreCase(opp) ? "BOT" : opp + " · đối thủ");
+
+        playerXNameLabel.setText(me == Symbol.X ? "Bạn" : oppDisplay);
+        playerONameLabel.setText(me == Symbol.O ? "Bạn" : oppDisplay);
+
+        boolean xActive = !model.isOver() && model.currentTurn.get() == Symbol.X;
+        boolean oActive = !model.isOver() && model.currentTurn.get() == Symbol.O;
+
+        playerXRow.getStyleClass().remove("player-row-active");
+        playerORow.getStyleClass().remove("player-row-active");
+        if (xActive) playerXRow.getStyleClass().add("player-row-active");
+        if (oActive) playerORow.getStyleClass().add("player-row-active");
+
+        if (playerXTurnBadge != null) playerXTurnBadge.setVisible(xActive);
+        if (playerOTurnBadge != null) playerOTurnBadge.setVisible(oActive);
     }
 
     private String turnText() {
