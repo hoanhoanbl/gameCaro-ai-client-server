@@ -1,178 +1,295 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<?import caro.client.view.NotebookGridPane?>
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
+<?import javafx.scene.shape.*?>
 
-<VBox xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
-      fx:controller="caro.client.controller.LobbyController"
-      spacing="12"
-      stylesheets="@css/base.css, @css/lobby.css"
-      style="-fx-background-color: #f7fafc; -fx-padding: 18;">
+<StackPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+           fx:controller="caro.client.controller.LobbyController"
+           stylesheets="@css/base.css, @css/lobby.css"
+           styleClass="paper-root">
 
-    <!-- Thanh tiêu đề trên cùng -->
-    <HBox alignment="CENTER_LEFT" spacing="16"
-          style="-fx-background-color: white; -fx-padding: 12 20; -fx-background-radius: 10; -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.06), 8, 0, 0, 3);">
-        <VBox HBox.hgrow="ALWAYS">
-            <Label text="SẢNH CHỜ TRÒ CHƠI" style="-fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: #2b6cb0;"/>
-            <Label fx:id="welcomeLabel" text="Xin chào người chơi!" style="-fx-font-size: 13px; -fx-text-fill: #4a5568;"/>
-        </VBox>
-        <Button text="Đăng xuất" onAction="#handleLogout"
-                style="-fx-pref-height: 34px; -fx-background-color: #e53e3e; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand; -fx-background-radius: 6;"/>
-    </HBox>
+    <NotebookGridPane/>
 
-    <!-- Khu vực nội dung chính: 2 cột -->
-    <HBox spacing="16" VBox.vgrow="ALWAYS">
+    <VBox spacing="20" style="-fx-padding: 24;">
 
-        <!-- CỘT TRÁI: Chọn chế độ nhanh (như mẫu) + Danh sách phòng -->
-        <VBox spacing="12" HBox.hgrow="ALWAYS">
+        <!-- HEADER CHUNG -->
+        <HBox alignment="CENTER_LEFT" spacing="16" styleClass="card, lobby-header">
+            <!-- Ký hiệu X đỏ + O xanh nét bút dày -->
+            <HBox alignment="CENTER" spacing="6">
+                <Pane prefWidth="26" prefHeight="26" minWidth="26" minHeight="26">
+                    <Line startX="4" startY="4" endX="22" endY="22" stroke="#C8283C" strokeWidth="3.5" strokeLineCap="ROUND"/>
+                    <Line startX="22" startY="4" endX="4" endY="22" stroke="#C8283C" strokeWidth="3.5" strokeLineCap="ROUND"/>
+                </Pane>
+                <Pane prefWidth="26" prefHeight="26" minWidth="26" minHeight="26">
+                    <Circle centerX="13" centerY="13" radius="9.5" fill="TRANSPARENT" stroke="#1E4FD8" strokeWidth="3.5"/>
+                </Pane>
+            </HBox>
 
-            <!-- Khối chọn chế độ chơi: Chơi với một người bạn / Chơi với robot -->
-            <VBox spacing="10"
-                  style="-fx-background-color: white; -fx-padding: 14; -fx-background-radius: 14; -fx-border-color: #edf2f7; -fx-border-radius: 14; -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.05), 8, 0, 0, 2);">
+            <VBox HBox.hgrow="ALWAYS" spacing="2">
+                <Label text="Sảnh chờ trò chơi" styleClass="page-title"/>
+                <Label text="Cờ Caro · Đấu online cùng bạn bè hoặc luyện tập với robot" styleClass="caption-text"/>
+            </VBox>
 
-                <!-- Nút 1: Chơi với một người bạn -->
-                <HBox alignment="CENTER_LEFT" spacing="12" styleClass="mode-pill-card" onMouseClicked="#handlePlayWithFriendMode">
-                    <Label text="👥" style="-fx-font-size: 18px;"/>
-                    <Label text="Chơi với một người bạn" styleClass="mode-pill-title" HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
-                    <Label text="⚙" styleClass="mode-pill-gear"/>
-                </HBox>
-
-                <!-- Nút 2: Chơi với robot -->
-                <HBox alignment="CENTER_LEFT" spacing="12" styleClass="mode-pill-card" onMouseClicked="#handlePlayWithBot">
-                    <Label text="🤖" style="-fx-font-size: 18px;"/>
-                    <Label text="Chơi với robot" styleClass="mode-pill-title" HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
-                    <ComboBox fx:id="difficultyComboBox" prefWidth="155" style="-fx-pref-height: 28px; -fx-font-size: 12px;"/>
-                    <Label text="⚙" styleClass="mode-pill-gear"/>
+            <VBox alignment="CENTER_RIGHT" spacing="2">
+                <Label text="Xin chào" style="-fx-font-size: 11.5px; -fx-text-fill: #5B6377;"/>
+                <HBox alignment="CENTER_RIGHT" spacing="5">
+                    <Label fx:id="welcomeLabel" text="Người chơi" style="-fx-font-size: 14px; -fx-font-weight: 800; -fx-text-fill: #1E2A47;"/>
+                    <Label fx:id="welcomeEmailLabel" text="" style="-fx-font-size: 13px; -fx-text-fill: #5B6377;"/>
                 </HBox>
             </VBox>
 
-            <!-- TabPane: Danh sách phòng online & Lịch sử đấu cá nhân -->
-            <TabPane tabClosingPolicy="UNAVAILABLE" VBox.vgrow="ALWAYS"
-                     style="-fx-background-color: white; -fx-background-radius: 10; -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.06), 8, 0, 0, 3);">
-                <Tab text="🏠 Phòng đấu online">
-                    <VBox spacing="10" style="-fx-padding: 12;">
-                        <HBox alignment="CENTER_LEFT">
-                            <VBox HBox.hgrow="ALWAYS">
-                                <Label text="Danh sách phòng online" style="-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #2d3748;"/>
-                                <Label text="Nhấp đúp vào phòng trống hoặc tạo phòng mới để chơi" style="-fx-font-size: 11px; -fx-text-fill: #718096;"/>
+            <Button onAction="#handleLogout" styleClass="btn-danger-outline" text="Đăng xuất">
+                <graphic>
+                    <SVGPath content="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4 M16 17l5-5-5-5 M21 12H9"
+                             fill="TRANSPARENT" stroke="#C8283C" strokeWidth="2" strokeLineCap="ROUND" strokeLineJoin="ROUND"/>
+                </graphic>
+            </Button>
+        </HBox>
+
+        <!-- KHU VỰC 2 CỘT -->
+        <HBox spacing="20" VBox.vgrow="ALWAYS">
+
+            <!-- CỘT TRÁI (giãn hết) -->
+            <VBox spacing="20" HBox.hgrow="ALWAYS">
+
+                <!-- 2 Card Chế độ chơi nằm ngang bằng nhau -->
+                <HBox spacing="20">
+                    <!-- Card 1: Chơi với một người bạn -->
+                    <VBox spacing="14" HBox.hgrow="ALWAYS" prefWidth="100" styleClass="card, mode-card">
+                        <HBox alignment="CENTER_LEFT" spacing="12">
+                            <HBox alignment="CENTER" spacing="4">
+                                <Pane prefWidth="20" prefHeight="20" minWidth="20" minHeight="20">
+                                    <Line startX="3" startY="3" endX="17" endY="17" stroke="#C8283C" strokeWidth="3" strokeLineCap="ROUND"/>
+                                    <Line startX="17" startY="3" endX="3" endY="17" stroke="#C8283C" strokeWidth="3" strokeLineCap="ROUND"/>
+                                </Pane>
+                                <Pane prefWidth="20" prefHeight="20" minWidth="20" minHeight="20">
+                                    <Circle centerX="10" centerY="10" radius="7" fill="TRANSPARENT" stroke="#1E4FD8" strokeWidth="3"/>
+                                </Pane>
+                            </HBox>
+                            <VBox spacing="2">
+                                <Label text="Chơi với một người bạn" styleClass="block-title"/>
+                                <Label text="Tạo phòng riêng và mời bạn vào đấu" styleClass="caption-text"/>
                             </VBox>
-                            <Button text="Làm mới" onAction="#handleRefresh"
-                                    style="-fx-pref-height: 28px; -fx-background-color: #edf2f7; -fx-text-fill: #4a5568; -fx-cursor: hand; -fx-background-radius: 6; -fx-font-size: 12px;"/>
                         </HBox>
-
-                        <TableView fx:id="roomsTable" VBox.vgrow="ALWAYS" style="-fx-background-radius: 6;">
-                            <columns>
-                                <TableColumn fx:id="roomIdCol" text="Mã phòng" prefWidth="85" style="-fx-alignment: CENTER;"/>
-                                <TableColumn fx:id="ownerCol" text="Chủ phòng" prefWidth="175" style="-fx-alignment: CENTER-LEFT;"/>
-                                <TableColumn fx:id="statusCol" text="Trạng thái" prefWidth="130" style="-fx-alignment: CENTER;"/>
-                            </columns>
-                            <placeholder>
-                                <Label text="Hiện chưa có phòng đấu nào. Hãy tạo phòng để bắt đầu!" style="-fx-text-fill: #a0aec0; -fx-font-size: 12px;"/>
-                            </placeholder>
-                        </TableView>
-
-                        <HBox spacing="10" alignment="CENTER_RIGHT">
-                            <Button fx:id="createRoomBtn" text="➕ Tạo phòng mới" onAction="#handleCreateRoom"
-                                    style="-fx-pref-height: 34px; -fx-background-color: #3182ce; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand; -fx-background-radius: 6; -fx-padding: 0 14;"/>
-                            <Button fx:id="joinRoomBtn" text="Vào phòng" onAction="#handleJoinRoom"
-                                    style="-fx-pref-height: 34px; -fx-background-color: #38a169; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand; -fx-background-radius: 6; -fx-padding: 0 14;"/>
+                        <HBox spacing="10" alignment="CENTER_LEFT">
+                            <Button text="Bắt đầu" onAction="#handlePlayWithFriendMode" maxWidth="Infinity" HBox.hgrow="ALWAYS" styleClass="btn-primary"/>
+                            <Button onAction="#handlePlayWithFriendMode" styleClass="btn-icon" minHeight="44" prefHeight="44" minWidth="44" prefWidth="44">
+                                <graphic>
+                                    <SVGPath content="M4 7h16 M4 12h16 M4 17h16 M8 5v4 M15 10v4 M10 15v4"
+                                             fill="TRANSPARENT" stroke="#1E2A47" strokeWidth="2" strokeLineCap="ROUND"/>
+                                </graphic>
+                            </Button>
                         </HBox>
                     </VBox>
-                </Tab>
 
-                <Tab text="📜 Lịch sử đấu">
-                    <VBox spacing="10" style="-fx-padding: 12;">
-                        <HBox alignment="CENTER_LEFT">
-                            <Label text="Lịch sử các trận đã đấu" style="-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #2d3748;" HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
-                            <Button text="↻ Tải lại" onAction="#handleRefreshHistory"
-                                    style="-fx-pref-height: 28px; -fx-background-color: #edf2f7; -fx-text-fill: #4a5568; -fx-cursor: hand; -fx-background-radius: 6; -fx-font-size: 12px;"/>
+                    <!-- Card 2: Chơi với robot -->
+                    <VBox spacing="14" HBox.hgrow="ALWAYS" prefWidth="100" styleClass="card, mode-card">
+                        <HBox alignment="CENTER_LEFT" spacing="12">
+                            <SVGPath content="M12 3v3 M6 8h12a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2z M9 13h.01 M15 13h.01 M9 16.5h6"
+                                     fill="TRANSPARENT" stroke="#1E2A47" strokeWidth="2" strokeLineCap="ROUND" strokeLineJoin="ROUND"/>
+                            <VBox spacing="2">
+                                <Label text="Chơi với robot" styleClass="block-title"/>
+                                <Label text="Luyện tập, chọn mức độ phù hợp" styleClass="caption-text"/>
+                            </VBox>
                         </HBox>
-
-                        <TableView fx:id="historyTable" VBox.vgrow="ALWAYS" style="-fx-background-radius: 6;">
-                            <columns>
-                                <TableColumn fx:id="histOpponentCol" text="Đối thủ" prefWidth="115" style="-fx-alignment: CENTER-LEFT;"/>
-                                <TableColumn fx:id="histSymbolCol" text="Quân" prefWidth="50" style="-fx-alignment: CENTER;"/>
-                                <TableColumn fx:id="histResultCol" text="Kết quả" prefWidth="70" style="-fx-alignment: CENTER;"/>
-                                <TableColumn fx:id="histReasonCol" text="Lý do" prefWidth="80" style="-fx-alignment: CENTER;"/>
-                                <TableColumn fx:id="histMovesCol" text="Nước" prefWidth="50" style="-fx-alignment: CENTER;"/>
-                                <TableColumn fx:id="histTimeCol" text="Thời gian" prefWidth="120" style="-fx-alignment: CENTER;"/>
-                            </columns>
-                            <placeholder>
-                                <Label text="Chưa có lịch sử đấu nào." style="-fx-text-fill: #a0aec0; -fx-font-size: 12px;"/>
-                            </placeholder>
-                        </TableView>
-
-                        <HBox spacing="10" alignment="CENTER_RIGHT">
-                            <Button text="🗑 Xóa trận đã chọn" onAction="#handleDeleteSelectedHistory"
-                                    style="-fx-pref-height: 32px; -fx-background-color: #ed8936; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand; -fx-background-radius: 6; -fx-font-size: 12px;"/>
-                            <Button text="🗑 Xóa tất cả lịch sử" onAction="#handleDeleteAllHistory"
-                                    style="-fx-pref-height: 32px; -fx-background-color: #e53e3e; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand; -fx-background-radius: 6; -fx-font-size: 12px;"/>
+                        <HBox spacing="10" alignment="CENTER_LEFT">
+                            <ComboBox fx:id="difficultyComboBox" HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
+                            <Button text="Bắt đầu" onAction="#handlePlayWithBot" styleClass="btn-primary"/>
+                            <Button onAction="#handlePlayWithBot" styleClass="btn-icon" minHeight="44" prefHeight="44" minWidth="44" prefWidth="44">
+                                <graphic>
+                                    <SVGPath content="M4 7h16 M4 12h16 M4 17h16 M8 5v4 M15 10v4 M10 15v4"
+                                             fill="TRANSPARENT" stroke="#1E2A47" strokeWidth="2" strokeLineCap="ROUND"/>
+                                </graphic>
+                            </Button>
                         </HBox>
                     </VBox>
-                </Tab>
-            </TabPane>
-        </VBox>
-
-        <!-- CỘT PHẢI: Kết bạn bằng Email + Danh sách bạn bè + Thống kê -->
-        <VBox spacing="12" prefWidth="315"
-              style="-fx-background-color: white; -fx-padding: 14; -fx-background-radius: 10; -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.06), 8, 0, 0, 3);">
-
-            <!-- Kết bạn qua Email -->
-            <VBox spacing="6">
-                <HBox alignment="CENTER_LEFT">
-                    <Label text="👥 Bạn bè (qua Email)" style="-fx-font-size: 15px; -fx-font-weight: bold; -fx-text-fill: #2d3748;" HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
-                    <Button text="↻" onAction="#handleRefreshFriends"
-                            style="-fx-background-color: #edf2f7; -fx-text-fill: #4a5568; -fx-cursor: hand; -fx-background-radius: 4; -fx-font-size: 11px;"/>
                 </HBox>
-                <HBox spacing="6">
-                    <TextField fx:id="emailFriendField" promptText="Nhập email để kết bạn..." HBox.hgrow="ALWAYS"
-                               style="-fx-pref-height: 32px; -fx-font-size: 12px;"/>
-                    <Button text="+ Kết bạn" onAction="#handleAddFriend"
-                            style="-fx-pref-height: 32px; -fx-background-color: #3182ce; -fx-text-fill: white; -fx-font-weight: bold; -fx-font-size: 12px; -fx-cursor: hand; -fx-background-radius: 6;"/>
-                </HBox>
+
+                <!-- Khu vực Tab Giấy: Phòng đấu online | Lịch sử đấu -->
+                <VBox VBox.vgrow="ALWAYS" spacing="0">
+                    <HBox spacing="6" alignment="BOTTOM_LEFT">
+                        <Button fx:id="roomsTabBtn" text="Phòng đấu online" onAction="#showRoomsTab" styleClass="tab-active"/>
+                        <Button fx:id="historyTabBtn" text="Lịch sử đấu" onAction="#showHistoryTab" styleClass="tab-inactive"/>
+                    </HBox>
+
+                    <StackPane VBox.vgrow="ALWAYS" styleClass="tab-content-card">
+                        <!-- TAB 1: PHÒNG ĐẤU ONLINE -->
+                        <VBox fx:id="roomsTabPane" spacing="14">
+                            <HBox alignment="CENTER_LEFT">
+                                <VBox HBox.hgrow="ALWAYS" spacing="2">
+                                    <Label text="Danh sách phòng online" styleClass="block-title"/>
+                                    <Label text="Nhấp đúp vào phòng trống hoặc tạo phòng mới để chơi" styleClass="caption-text"/>
+                                </VBox>
+                                <Button text="Làm mới" onAction="#handleRefresh" styleClass="btn-outline" minHeight="38" prefHeight="38">
+                                    <graphic>
+                                        <SVGPath content="M21 12a9 9 0 1 1-2.64-6.36 M21 3v6h-6"
+                                                 fill="TRANSPARENT" stroke="#1E2A47" strokeWidth="2" strokeLineCap="ROUND" strokeLineJoin="ROUND"/>
+                                    </graphic>
+                                </Button>
+                            </HBox>
+
+                            <TableView fx:id="roomsTable" VBox.vgrow="ALWAYS" styleClass="notebook-table">
+                                <columns>
+                                    <TableColumn fx:id="roomIdCol" text="MÃ PHÒNG" prefWidth="130"/>
+                                    <TableColumn fx:id="ownerCol" text="CHỦ PHÒNG" prefWidth="250"/>
+                                    <TableColumn fx:id="statusCol" text="TRẠNG THÁI" prefWidth="180"/>
+                                </columns>
+                                <placeholder>
+                                    <VBox alignment="CENTER" spacing="10">
+                                        <!-- Bàn cờ 3x3 nét bút -->
+                                        <Pane prefWidth="66" prefHeight="66" minWidth="66" minHeight="66">
+                                            <Line startX="22" startY="2" endX="22" endY="64" stroke="#9AA6C6" strokeWidth="1.5"/>
+                                            <Line startX="44" startY="2" endX="44" endY="64" stroke="#9AA6C6" strokeWidth="1.5"/>
+                                            <Line startX="2" startY="22" endX="64" endY="22" stroke="#9AA6C6" strokeWidth="1.5"/>
+                                            <Line startX="2" startY="44" endX="64" endY="44" stroke="#9AA6C6" strokeWidth="1.5"/>
+                                            <!-- X đỏ ở (0,0) -->
+                                            <Line startX="6" startY="6" endX="16" endY="16" stroke="#C8283C" strokeWidth="2.5" strokeLineCap="ROUND"/>
+                                            <Line startX="16" startY="6" endX="6" endY="16" stroke="#C8283C" strokeWidth="2.5" strokeLineCap="ROUND"/>
+                                            <!-- O xanh ở (1,1) -->
+                                            <Circle centerX="33" centerY="33" radius="5.5" fill="TRANSPARENT" stroke="#1E4FD8" strokeWidth="2.5"/>
+                                            <!-- X đỏ ở (2,2) -->
+                                            <Line startX="50" startY="50" endX="60" endY="60" stroke="#C8283C" strokeWidth="2.5" strokeLineCap="ROUND"/>
+                                            <Line startX="60" startY="50" endX="50" endY="60" stroke="#C8283C" strokeWidth="2.5" strokeLineCap="ROUND"/>
+                                        </Pane>
+                                        <Label text="Chưa có phòng đấu nào" style="-fx-font-size: 14px; -fx-font-weight: 700; -fx-text-fill: #1E2A47;"/>
+                                        <Label text="Hãy tạo phòng mới để bắt đầu ván đầu tiên" styleClass="caption-text"/>
+                                    </VBox>
+                                </placeholder>
+                            </TableView>
+
+                            <HBox spacing="12" alignment="CENTER_RIGHT">
+                                <Button fx:id="joinRoomBtn" text="Vào phòng" onAction="#handleJoinRoom" styleClass="btn-outline">
+                                    <graphic>
+                                        <SVGPath content="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4 M10 17l5-5-5-5 M15 12H3"
+                                                 fill="TRANSPARENT" stroke="#1E2A47" strokeWidth="2" strokeLineCap="ROUND" strokeLineJoin="ROUND"/>
+                                    </graphic>
+                                </Button>
+                                <Button fx:id="createRoomBtn" text="+ Tạo phòng mới" onAction="#handleCreateRoom" styleClass="btn-primary"/>
+                            </HBox>
+                        </VBox>
+
+                        <!-- TAB 2: LỊCH SỬ ĐẤU -->
+                        <VBox fx:id="historyTabPane" spacing="14" visible="false" managed="false">
+                            <HBox alignment="CENTER_LEFT">
+                                <VBox HBox.hgrow="ALWAYS" spacing="2">
+                                    <Label text="Lịch sử các trận đã đấu" styleClass="block-title"/>
+                                    <Label text="Tích chọn trận để xóa khỏi lịch sử" styleClass="caption-text"/>
+                                </VBox>
+                                <Button text="Tải lại" onAction="#handleRefreshHistory" styleClass="btn-outline" minHeight="38" prefHeight="38">
+                                    <graphic>
+                                        <SVGPath content="M21 12a9 9 0 1 1-2.64-6.36 M21 3v6h-6"
+                                                 fill="TRANSPARENT" stroke="#1E2A47" strokeWidth="2" strokeLineCap="ROUND" strokeLineJoin="ROUND"/>
+                                    </graphic>
+                                </Button>
+                            </HBox>
+
+                            <TableView fx:id="historyTable" VBox.vgrow="ALWAYS" styleClass="notebook-table">
+                                <columns>
+                                    <TableColumn fx:id="histSelectCol" text="" prefWidth="42" sortable="false"/>
+                                    <TableColumn fx:id="histOpponentCol" text="ĐỐI THỦ" prefWidth="145"/>
+                                    <TableColumn fx:id="histSymbolCol" text="QUÂN" prefWidth="70"/>
+                                    <TableColumn fx:id="histResultCol" text="KẾT QUẢ" prefWidth="90"/>
+                                    <TableColumn fx:id="histReasonCol" text="LÝ DO" prefWidth="95"/>
+                                    <TableColumn fx:id="histMovesCol" text="NƯỚC" prefWidth="65"/>
+                                    <TableColumn fx:id="histTimeCol" text="THỜI GIAN" prefWidth="140"/>
+                                </columns>
+                                <placeholder>
+                                    <Label text="Chưa có lịch sử đấu nào." styleClass="caption-text"/>
+                                </placeholder>
+                            </TableView>
+
+                            <HBox spacing="12" alignment="CENTER_RIGHT">
+                                <Button text="Xóa trận đã chọn" onAction="#handleDeleteSelectedHistory" styleClass="btn-outline">
+                                    <graphic>
+                                        <SVGPath content="M3 6h18 M8 6V4h8v2 M6 6v14a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V6"
+                                                 fill="TRANSPARENT" stroke="#1E2A47" strokeWidth="2" strokeLineCap="ROUND" strokeLineJoin="ROUND"/>
+                                    </graphic>
+                                </Button>
+                                <Button text="Xóa tất cả lịch sử" onAction="#handleDeleteAllHistory" styleClass="btn-danger-outline">
+                                    <graphic>
+                                        <SVGPath content="M3 6h18 M8 6V4h8v2 M6 6v14a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V6"
+                                                 fill="TRANSPARENT" stroke="#C8283C" strokeWidth="2" strokeLineCap="ROUND" strokeLineJoin="ROUND"/>
+                                    </graphic>
+                                </Button>
+                            </HBox>
+                        </VBox>
+                    </StackPane>
+                </VBox>
             </VBox>
 
-            <!-- Lời mời kết bạn đang chờ -->
-            <VBox fx:id="pendingRequestsBox" spacing="4" visible="false" managed="false"
-                  style="-fx-background-color: #fffaf0; -fx-padding: 8; -fx-background-radius: 6; -fx-border-color: #feebc8; -fx-border-radius: 6;">
-                <Label text="🔔 Lời mời kết bạn:" style="-fx-font-weight: bold; -fx-text-fill: #c05621; -fx-font-size: 12px;"/>
-                <ListView fx:id="requestsListView" prefHeight="65" style="-fx-font-size: 12px;"/>
-                <Button text="✓ Chấp nhận lời mời đã chọn" onAction="#handleAcceptFriend" maxWidth="Infinity"
-                        style="-fx-pref-height: 28px; -fx-background-color: #38a169; -fx-text-fill: white; -fx-font-weight: bold; -fx-font-size: 12px; -fx-cursor: hand; -fx-background-radius: 5;"/>
-            </VBox>
+            <!-- CỘT PHẢI (cố định 360px) -->
+            <VBox spacing="20" prefWidth="360" minWidth="360" maxWidth="360">
 
-            <!-- Danh sách bạn bè -->
-            <VBox spacing="6" VBox.vgrow="ALWAYS">
-                <Label text="Danh sách bạn bè:" style="-fx-font-weight: bold; -fx-text-fill: #4a5568; -fx-font-size: 12px;"/>
-                <ListView fx:id="friendsListView" VBox.vgrow="ALWAYS" style="-fx-font-size: 12px;"/>
-                <Button text="📨 Tạo phòng &amp; Mời bạn đã chọn" onAction="#handleInviteFriendFromLobby" maxWidth="Infinity"
-                        style="-fx-pref-height: 32px; -fx-background-color: #805ad5; -fx-text-fill: white; -fx-font-weight: bold; -fx-font-size: 12px; -fx-cursor: hand; -fx-background-radius: 6;"/>
-            </VBox>
+                <!-- Card Bạn bè -->
+                <VBox spacing="12" VBox.vgrow="ALWAYS" styleClass="card" style="-fx-padding: 18;">
+                    <HBox alignment="CENTER_LEFT">
+                        <VBox HBox.hgrow="ALWAYS" spacing="2">
+                            <Label text="Bạn bè" styleClass="block-title"/>
+                            <Label text="Kết bạn qua email" styleClass="caption-text"/>
+                        </VBox>
+                        <Button onAction="#handleRefreshFriends" styleClass="btn-icon">
+                            <graphic>
+                                <SVGPath content="M21 12a9 9 0 1 1-2.64-6.36 M21 3v6h-6"
+                                         fill="TRANSPARENT" stroke="#1E2A47" strokeWidth="2" strokeLineCap="ROUND" strokeLineJoin="ROUND"/>
+                            </graphic>
+                        </Button>
+                    </HBox>
 
-            <!-- Thống kê cá nhân (FE-21) -->
-            <VBox spacing="6" style="-fx-background-color: #f7fafc; -fx-padding: 10; -fx-background-radius: 8; -fx-border-color: #e2e8f0; -fx-border-radius: 8;">
-                <HBox alignment="CENTER_LEFT">
-                    <Label text="📊 Thống kê cá nhân" style="-fx-font-weight: bold; -fx-text-fill: #2d3748; -fx-font-size: 12px;" HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
-                    <Label fx:id="totalMatchesLabel" text="0 trận" style="-fx-font-size: 11px; -fx-text-fill: #718096;"/>
-                </HBox>
-                <HBox spacing="6" alignment="CENTER">
-                    <VBox alignment="CENTER" HBox.hgrow="ALWAYS" style="-fx-background-color: #f0fff4; -fx-padding: 6 4; -fx-background-radius: 6; -fx-border-color: #c6f6d5; -fx-border-radius: 6;">
-                        <Label fx:id="winsLabel" text="0" style="-fx-font-size: 15px; -fx-font-weight: bold; -fx-text-fill: #2f855a;"/>
-                        <Label text="Thắng" style="-fx-font-size: 11px; -fx-text-fill: #276749;"/>
+                    <HBox spacing="8">
+                        <TextField fx:id="emailFriendField" promptText="Nhập email để kết bạn…" HBox.hgrow="ALWAYS"/>
+                        <Button text="Kết bạn" onAction="#handleAddFriend" styleClass="btn-primary"/>
+                    </HBox>
+
+                    <!-- Lời mời kết bạn đang chờ -->
+                    <VBox fx:id="pendingRequestsBox" spacing="6" visible="false" managed="false"
+                          style="-fx-background-color: #FFF1B8; -fx-padding: 10; -fx-border-color: #1E2A47; -fx-border-width: 1; -fx-border-radius: 6; -fx-background-radius: 6;">
+                        <Label text="LỜI MỜI KẾT BẠN" styleClass="group-label"/>
+                        <ListView fx:id="requestsListView" prefHeight="62" styleClass="friend-list"/>
+                        <Button text="Chấp nhận lời mời" onAction="#handleAcceptFriend" maxWidth="Infinity" styleClass="btn-primary" minHeight="36" prefHeight="36"/>
                     </VBox>
-                    <VBox alignment="CENTER" HBox.hgrow="ALWAYS" style="-fx-background-color: #fff5f5; -fx-padding: 6 4; -fx-background-radius: 6; -fx-border-color: #fed7d7; -fx-border-radius: 6;">
-                        <Label fx:id="lossesLabel" text="0" style="-fx-font-size: 15px; -fx-font-weight: bold; -fx-text-fill: #c53030;"/>
-                        <Label text="Thua" style="-fx-font-size: 11px; -fx-text-fill: #9b2c2c;"/>
-                    </VBox>
-                    <VBox alignment="CENTER" HBox.hgrow="ALWAYS" style="-fx-background-color: #edf2f7; -fx-padding: 6 4; -fx-background-radius: 6; -fx-border-color: #cbd5e0; -fx-border-radius: 6;">
-                        <Label fx:id="drawsLabel" text="0" style="-fx-font-size: 15px; -fx-font-weight: bold; -fx-text-fill: #4a5568;"/>
-                        <Label text="Hòa" style="-fx-font-size: 11px; -fx-text-fill: #4a5568;"/>
-                    </VBox>
-                </HBox>
-            </VBox>
-        </VBox>
-    </HBox>
 
-    <!-- Thông báo lỗi hoặc trạng thái -->
-    <Label fx:id="messageLabel" maxWidth="Infinity" alignment="CENTER"
-           style="-fx-font-size: 13px; -fx-text-fill: #e53e3e; -fx-min-height: 18px;"/>
-</VBox>
+                    <HBox alignment="CENTER_LEFT">
+                        <Label text="DANH SÁCH BẠN BÈ" styleClass="group-label" HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
+                        <Label fx:id="onlineCountLabel" text="0 đang online" style="-fx-font-size: 12px; -fx-font-weight: 700; -fx-text-fill: #1F7A3E;"/>
+                    </HBox>
+
+                    <ListView fx:id="friendsListView" VBox.vgrow="ALWAYS" styleClass="friend-list"/>
+
+                    <Label text="Tích chọn bạn đang online rồi bấm nút bên dưới để mời vào phòng." wrapText="true" styleClass="caption-text"/>
+
+                    <Button fx:id="inviteSelectedBtn" text="Tạo phòng &amp; mời bạn đã chọn (0)" onAction="#handleInviteFriendFromLobby"
+                            maxWidth="Infinity" styleClass="btn-primary" minHeight="48" prefHeight="48"/>
+                </VBox>
+
+                <!-- Card Thống kê cá nhân -->
+                <VBox spacing="12" styleClass="card, score-board">
+                    <HBox alignment="CENTER_LEFT">
+                        <Label text="THỐNG KÊ CÁ NHÂN" styleClass="group-label" HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
+                        <Label fx:id="totalMatchesLabel" text="0 trận · thắng 0%" styleClass="caption-text"/>
+                    </HBox>
+                    <HBox alignment="CENTER" spacing="0">
+                        <VBox alignment="CENTER" HBox.hgrow="ALWAYS" prefWidth="100" spacing="2">
+                            <Label fx:id="winsLabel" text="0" styleClass="score-value-win"/>
+                            <Label text="Thắng" styleClass="caption-text"/>
+                        </VBox>
+                        <Region styleClass="score-divider" prefHeight="52"/>
+                        <VBox alignment="CENTER" HBox.hgrow="ALWAYS" prefWidth="100" spacing="2">
+                            <Label fx:id="lossesLabel" text="0" styleClass="score-value-loss"/>
+                            <Label text="Thua" styleClass="caption-text"/>
+                        </VBox>
+                        <Region styleClass="score-divider" prefHeight="52"/>
+                        <VBox alignment="CENTER" HBox.hgrow="ALWAYS" prefWidth="100" spacing="2">
+                            <Label fx:id="drawsLabel" text="0" styleClass="score-value-draw"/>
+                            <Label text="Hòa" styleClass="caption-text"/>
+                        </VBox>
+                    </HBox>
+                </VBox>
+            </VBox>
+        </HBox>
+
+        <!-- Thông báo trạng thái / lỗi -->
+        <Label fx:id="messageLabel" maxWidth="Infinity" alignment="CENTER"
+               style="-fx-font-size: 13px; -fx-font-weight: 600; -fx-text-fill: #C8283C; -fx-min-height: 18px;"/>
+    </VBox>
+</StackPane>

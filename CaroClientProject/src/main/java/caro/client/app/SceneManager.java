@@ -22,7 +22,9 @@ public class SceneManager {
         if (url == null) throw new IllegalStateException("Thiếu file giao diện " + file + " cho màn hình " + screen);
         try {
             Region root = FXMLLoader.load(url);
-            Scene scene = new Scene(root, 900, 650);
+            Scene scene = new Scene(root, 1180, 800);
+            stage.setMinWidth(1020);
+            stage.setMinHeight(700);
             stage.setScene(scene);
             stage.show();
         } catch (IOException e) {

@@ -1,46 +1,102 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<?import javafx.geometry.Insets?>
+<?import caro.client.view.BoardCanvas?>
+<?import caro.client.view.NotebookGridPane?>
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
-<?import caro.client.view.BoardCanvas?>
+<?import javafx.scene.shape.*?>
 
-<BorderPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
-            fx:controller="caro.client.controller.GameController"
-            stylesheets="@css/base.css, @css/game.css" styleClass="game-root">
-    <padding><Insets top="12" right="12" bottom="12" left="12"/></padding>
+<StackPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+           fx:controller="caro.client.controller.GameController"
+           stylesheets="@css/base.css, @css/game.css"
+           styleClass="paper-root">
 
-    <center>
-        <BoardCanvas fx:id="boardCanvas"/>
-    </center>
+    <NotebookGridPane/>
 
-    <right>
-        <VBox spacing="10" prefWidth="270" styleClass="side-panel">
-            <BorderPane.margin><Insets left="12"/></BorderPane.margin>
-            <Label text="Bàn cờ" styleClass="game-title"/>
-            <Label fx:id="infoLabel" styleClass="info-label" wrapText="true"/>
-            <Label fx:id="turnLabel" styleClass="turn-label" wrapText="true"/>
-            <Label fx:id="errorLabel" styleClass="error-label" wrapText="true"/>
-            <Button fx:id="surrenderButton" text="Đầu hàng" onAction="#surrender" styleClass="surrender-button"/>
-            <Button text="Về màn hình đầu" onAction="#back"/>
+    <HBox spacing="20" style="-fx-padding: 24;">
 
-            <!-- Điều khiển tua lại từng bước sau trận -->
-            <VBox fx:id="replayBox" spacing="6" visible="false" managed="false"
-                  style="-fx-background-color: #edf2f7; -fx-padding: 8; -fx-background-radius: 6; -fx-border-color: #cbd5e0; -fx-border-radius: 6;">
-                <HBox alignment="CENTER_LEFT">
-                    <Label text="⏪ Tua lại trận đấu" style="-fx-font-weight: bold; -fx-font-size: 12px; -fx-text-fill: #2d3748;" HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
-                    <Label fx:id="replayStepLabel" text="Bước: 0 / 0" style="-fx-font-size: 12px; -fx-text-fill: #4a5568;"/>
+        <!-- BÊN TRÁI: Khung bàn cờ -->
+        <StackPane styleClass="card, board-card" prefWidth="732" minWidth="710">
+            <BoardCanvas fx:id="boardCanvas"/>
+        </StackPane>
+
+        <!-- BÊN PHẢI: Bảng thông tin + Chat + Hành động -->
+        <VBox spacing="14" HBox.hgrow="ALWAYS" prefWidth="380" minWidth="320" styleClass="card, side-panel">
+
+            <VBox spacing="2">
+                <Label text="Bàn cờ" styleClass="game-title"/>
+                <Label fx:id="infoLabel" text="Cờ Caro · Ván đấu online" styleClass="caption-text"/>
+            </VBox>
+
+            <!-- 2 Hàng người chơi -->
+            <VBox styleClass="players-box">
+                <HBox fx:id="playerXRow" alignment="CENTER_LEFT" spacing="12" styleClass="player-row, player-divider">
+                    <Pane prefWidth="28" prefHeight="28" minWidth="28" minHeight="28">
+                        <Line startX="5" startY="5" endX="23" endY="23" stroke="#C8283C" strokeWidth="3.5" strokeLineCap="ROUND"/>
+                        <Line startX="23" startY="5" endX="5" endY="23" stroke="#C8283C" strokeWidth="3.5" strokeLineCap="ROUND"/>
+                    </Pane>
+                    <VBox HBox.hgrow="ALWAYS" spacing="1">
+                        <Label fx:id="playerXNameLabel" text="Bạn" styleClass="player-name"/>
+                        <Label text="Cầm quân X" styleClass="player-role"/>
+                    </VBox>
+                    <Label fx:id="playerXTurnBadge" text="Đang đi" styleClass="turn-badge"/>
                 </HBox>
-                <HBox spacing="4" alignment="CENTER">
-                    <Button text="⏮" onAction="#replayFirst" style="-fx-cursor: hand; -fx-font-size: 12px;"/>
-                    <Button text="◀" onAction="#replayPrev" style="-fx-cursor: hand; -fx-font-size: 12px;"/>
-                    <Button text="▶" onAction="#replayNext" style="-fx-cursor: hand; -fx-font-size: 12px;"/>
-                    <Button text="⏭" onAction="#replayLast" style="-fx-cursor: hand; -fx-font-size: 12px;"/>
-                    <Button fx:id="autoPlayBtn" text="▶ Tự phát" onAction="#toggleAutoPlay" maxWidth="Infinity" HBox.hgrow="ALWAYS"
-                            style="-fx-cursor: hand; -fx-font-size: 12px; -fx-background-color: #3182ce; -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 4;"/>
+
+                <HBox fx:id="playerORow" alignment="CENTER_LEFT" spacing="12" styleClass="player-row">
+                    <Pane prefWidth="28" prefHeight="28" minWidth="28" minHeight="28">
+                        <Circle centerX="14" centerY="14" radius="10" fill="TRANSPARENT" stroke="#1E4FD8" strokeWidth="3.5"/>
+                    </Pane>
+                    <VBox HBox.hgrow="ALWAYS" spacing="1">
+                        <Label fx:id="playerONameLabel" text="Đối thủ" styleClass="player-name"/>
+                        <Label text="Cầm quân O" styleClass="player-role"/>
+                    </VBox>
+                    <Label fx:id="playerOTurnBadge" text="Đang đi" styleClass="turn-badge"/>
                 </HBox>
             </VBox>
 
-            <fx:include fx:id="chat" source="chat.fxml"/>
+            <!-- Trạng thái lượt đi & số nước -->
+            <VBox spacing="2">
+                <Label fx:id="turnLabel" text="Đến lượt bạn (X)" styleClass="turn-label" wrapText="true"/>
+                <Label fx:id="moveCountLabel" text="Nước thứ 0 · Xếp đủ 5 quân liên tiếp để thắng" styleClass="move-subtitle" wrapText="true"/>
+                <Label fx:id="errorLabel" styleClass="error-label" wrapText="true"/>
+            </VBox>
+
+            <!-- Điều khiển tua lại từng bước sau trận -->
+            <VBox fx:id="replayBox" spacing="6" visible="false" managed="false" styleClass="replay-box">
+                <HBox alignment="CENTER_LEFT">
+                    <Label text="Tua lại trận đấu" style="-fx-font-weight: 800; -fx-font-size: 12.5px; -fx-text-fill: #1E2A47;" HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
+                    <Label fx:id="replayStepLabel" text="Bước: 0 / 0" style="-fx-font-size: 12px; -fx-font-weight: 700; -fx-text-fill: #5B6377;"/>
+                </HBox>
+                <HBox spacing="6" alignment="CENTER">
+                    <Button text="|&lt;" onAction="#replayFirst" styleClass="btn-outline" minHeight="34" prefHeight="34" style="-fx-padding: 0 10;"/>
+                    <Button text="&lt;" onAction="#replayPrev" styleClass="btn-outline" minHeight="34" prefHeight="34" style="-fx-padding: 0 10;"/>
+                    <Button text="&gt;" onAction="#replayNext" styleClass="btn-outline" minHeight="34" prefHeight="34" style="-fx-padding: 0 10;"/>
+                    <Button text="&gt;|" onAction="#replayLast" styleClass="btn-outline" minHeight="34" prefHeight="34" style="-fx-padding: 0 10;"/>
+                    <Button fx:id="autoPlayBtn" text="Tự phát" onAction="#toggleAutoPlay" maxWidth="Infinity" HBox.hgrow="ALWAYS"
+                            styleClass="btn-primary" minHeight="34" prefHeight="34"/>
+                </HBox>
+            </VBox>
+
+            <Region fx:id="botSpacer" VBox.vgrow="ALWAYS" visible="false" managed="false"/>
+
+            <fx:include fx:id="chat" source="chat.fxml" VBox.vgrow="ALWAYS"/>
+
+            <!-- Hai nút hành động dưới cùng -->
+            <VBox spacing="10">
+                <Button fx:id="surrenderButton" text="Đầu hàng" onAction="#surrender" maxWidth="Infinity"
+                        styleClass="btn-danger-outline" minHeight="46" prefHeight="46">
+                    <graphic>
+                        <SVGPath content="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z M4 22v-7"
+                                 fill="TRANSPARENT" stroke="#C8283C" strokeWidth="2" strokeLineCap="ROUND" strokeLineJoin="ROUND"/>
+                    </graphic>
+                </Button>
+                <Button text="Về màn hình đầu" onAction="#back" maxWidth="Infinity"
+                        styleClass="btn-outline" minHeight="46" prefHeight="46">
+                    <graphic>
+                        <SVGPath content="M19 12H5 M12 19l-7-7 7-7"
+                                 fill="TRANSPARENT" stroke="#1E2A47" strokeWidth="2" strokeLineCap="ROUND" strokeLineJoin="ROUND"/>
+                    </graphic>
+                </Button>
+            </VBox>
         </VBox>
-    </right>
-</BorderPane>
+    </HBox>
+</StackPane>
