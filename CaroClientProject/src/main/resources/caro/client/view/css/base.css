@@ -57,6 +57,16 @@
     -fx-text-fill: -ink-muted;
 }
 
+/* Dòng thông báo ngắn: lỗi (đỏ) / thành công (xanh) */
+.msg-error {
+    -fx-text-fill: -red;
+    -fx-font-weight: 700;
+}
+.msg-success {
+    -fx-text-fill: -green;
+    -fx-font-weight: 700;
+}
+
 /* Nút chính */
 .btn-primary {
     -fx-background-color: -blue;

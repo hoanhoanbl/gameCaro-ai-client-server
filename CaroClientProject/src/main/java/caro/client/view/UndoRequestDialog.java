@@ -42,6 +42,7 @@ public final class UndoRequestDialog {
         dialog.setHeaderText(TITLE);
         dialog.setContentText(message(fromName));
         dialog.getDialogPane().getButtonTypes().setAll(accept, decline);
+        PaperDialog.style(dialog, PaperDialog.Tone.QUESTION);
         dialog.setResultConverter(bt -> bt == accept);
         dialog.setOnHidden(e -> onResult.accept(Boolean.TRUE.equals(dialog.getResult())));
         dialog.show();

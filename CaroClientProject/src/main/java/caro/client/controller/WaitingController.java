@@ -102,19 +102,16 @@ public class WaitingController {
         String roomId = ClientSession.get().getCurrentRoomId();
         FriendInfo selected = friendsListView.getSelectionModel().getSelectedItem();
         if (selected == null) {
-            messageLabel.setStyle("-fx-text-fill: #e53e3e;");
-            messageLabel.setText("Vui lòng chọn một người bạn để mời!");
+            showMessage("Vui lòng chọn một người bạn để mời!", true);
             return;
         }
         if (!selected.online()) {
-            messageLabel.setStyle("-fx-text-fill: #e53e3e;");
-            messageLabel.setText("Bạn '" + selected.username() + "' hiện đang ngoại tuyến!");
+            showMessage("Bạn '" + selected.username() + "' hiện đang ngoại tuyến!", true);
             return;
         }
         if (roomId == null) return;
 
-        messageLabel.setStyle("-fx-text-fill: #38a169;");
-        messageLabel.setText("Đã gửi lời mời vào phòng " + roomId + " tới " + selected.username() + "!");
+        showMessage("Đã gửi lời mời vào phòng " + roomId + " tới " + selected.username() + "!", false);
         ClientSession.get().send(new Message(Command.INVITE_FRIEND.name(), selected.username(), roomId));
     }
 
@@ -162,7 +159,13 @@ public class WaitingController {
             case "FRIEND_BUSY" -> "Bạn bè đang ở trong phòng/ván khác!";
             default -> !text.isBlank() ? text : code;
         };
-        messageLabel.setStyle("-fx-text-fill: #e53e3e;");
-        messageLabel.setText(display);
+        showMessage(display, true);
+    }
+
+    /** Dòng thông báo dưới danh sách bạn: đỏ khi lỗi, xanh khi thành công (màu lấy từ base.css). */
+    private void showMessage(String text, boolean error) {
+        messageLabel.getStyleClass().removeAll("msg-error", "msg-success");
+        messageLabel.getStyleClass().add(error ? "msg-error" : "msg-success");
+        messageLabel.setText(text);
     }
 }

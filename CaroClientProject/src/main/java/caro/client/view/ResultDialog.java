@@ -62,6 +62,7 @@ public final class ResultDialog {
         if (undoEnabled) dialog.getDialogPane().getButtonTypes().setAll(undo, rematch, leave, close);
         else dialog.getDialogPane().getButtonTypes().setAll(rematch, leave, close);
         if (!rematchEnabled) dialog.getDialogPane().lookupButton(rematch).setDisable(true);
+        PaperDialog.style(dialog, toneOf(result), undoEnabled ? 600 : 520);
         dialog.setResultConverter(bt -> bt == undo ? Choice.UNDO : bt == rematch ? Choice.REMATCH
                 : bt == leave ? Choice.LEAVE : Choice.CLOSE);
         dialog.setOnHidden(e -> onChoice.accept(dialog.getResult() == null ? Choice.CLOSE : dialog.getResult()));
@@ -92,6 +93,7 @@ public final class ResultDialog {
         dialog.setHeaderText(localTitle(winner));
         dialog.setContentText(localReasonText(winner, reason));
         dialog.getDialogPane().getButtonTypes().setAll(newGame, close);
+        PaperDialog.style(dialog, winner == null || winner == Symbol.EMPTY ? PaperDialog.Tone.DRAW : PaperDialog.Tone.SUCCESS);
         dialog.setResultConverter(bt -> bt == newGame ? LocalChoice.NEW_GAME : LocalChoice.CLOSE);
         dialog.setOnHidden(e -> onChoice.accept(dialog.getResult() == null ? LocalChoice.CLOSE : dialog.getResult()));
         dialog.show();
@@ -111,6 +113,14 @@ public final class ResultDialog {
             case LEFT -> winner + " thắng do đối phương rời ván.";
             case AGREED -> "Hai bên đã đồng ý hòa.";
             case TIMEOUT -> winner + " thắng do đối phương bỏ lượt 3 lần liên tiếp vì hết giờ.";
+        };
+    }
+
+    private static PaperDialog.Tone toneOf(Result result) {
+        return switch (result) {
+            case WIN -> PaperDialog.Tone.SUCCESS;
+            case LOSE -> PaperDialog.Tone.LOSE;
+            case DRAW -> PaperDialog.Tone.DRAW;
         };
     }
 
