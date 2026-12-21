@@ -1,5 +1,6 @@
 package caro.client.controller;
 
+import caro.client.app.LocalGameWindow;
 import caro.client.app.SceneManager;
 import caro.client.app.Screen;
 import caro.client.model.ClientSession;
@@ -9,6 +10,7 @@ import caro.client.model.HistoryItem;
 import caro.client.model.LobbyModel;
 import caro.client.model.RoomInfo;
 import caro.client.model.User;
+import caro.client.view.InviteDialog;
 import caro.client.view.SymbolIcon;
 import caro.common.protocol.Command;
 import caro.common.protocol.Message;
@@ -129,6 +131,7 @@ public class LobbyController {
                 .on(Command.ROOM_LIST, this::onRoomList)
                 .on(Command.ROOM_CREATED, this::onRoomCreated)
                 .on(Command.GAME_START, this::onGameStart)
+                .on(Command.SPECTATE_START, this::onSpectateStart)
                 .on(Command.LOGGED_OUT, this::onLoggedOut)
                 .on(Command.FRIEND_LIST, this::onFriendList)
                 .on(Command.FRIEND_REQUEST, this::onFriendRequest)
@@ -261,8 +264,13 @@ public class LobbyController {
                     join.getStyleClass().add("btn-join-sm");
                     join.setOnAction(e -> joinRoom(room));
                     setGraphic(join);
+                } else if ("PLAYING".equalsIgnoreCase(room.getStatus())) {
+                    Button watch = new Button("Xem");
+                    watch.getStyleClass().add("btn-spectate-sm");
+                    watch.setOnAction(e -> spectateRoom(room));
+                    setGraphic(watch);
                 } else {
-                    Label full = new Label("Đã đầy");
+                    Label full = new Label("Đã xong");
                     full.getStyleClass().add("room-lock-text");
                     setGraphic(full);
                 }
@@ -293,16 +301,21 @@ public class LobbyController {
                     }
                 }
             };
-            // Phòng đã đầy / đang đấu: không cho chọn, không cho nhấp đúp
+            // Phòng đã kết thúc: không cho chọn, không cho nhấp đúp
             row.addEventFilter(MouseEvent.MOUSE_PRESSED, event -> {
-                if (!row.isEmpty() && row.getItem() != null && !row.getItem().isWaiting()) {
+                if (!row.isEmpty() && row.getItem() != null
+                        && !row.getItem().isWaiting()
+                        && !"PLAYING".equalsIgnoreCase(row.getItem().getStatus())) {
                     event.consume();
                 }
             });
             row.setOnMouseClicked(event -> {
-                if (event.getClickCount() == 2 && !row.isEmpty() && row.getItem() != null
-                        && row.getItem().isWaiting()) {
-                    joinRoom(row.getItem());
+                if (event.getClickCount() == 2 && !row.isEmpty() && row.getItem() != null) {
+                    if (row.getItem().isWaiting()) {
+                        joinRoom(row.getItem());
+                    } else if ("PLAYING".equalsIgnoreCase(row.getItem().getStatus())) {
+                        spectateRoom(row.getItem());
+                    }
                 }
             });
             return row;
@@ -330,6 +343,15 @@ public class LobbyController {
         }
         clearToast();
         ClientSession.get().send(new Message("JOIN_ROOM", room.getId()));
+    }
+
+    private void spectateRoom(RoomInfo room) {
+        if (!"PLAYING".equalsIgnoreCase(room.getStatus())) {
+            toast(Tone.ERROR, "Chỉ có thể vào xem các phòng công khai đang thi đấu!");
+            return;
+        }
+        clearToast();
+        ClientSession.get().send(new Message(Command.SPECTATE_ROOM.name(), room.getId()));
     }
 
     // ------------------------------------------------------------------ Tab
@@ -482,6 +504,13 @@ public class LobbyController {
         int level = idx >= 0 ? idx + 1 : 1;
         toast(Tone.INFO, "Đang khởi tạo ván đấu với máy (Mức " + level + ")...");
         ClientSession.get().send(new Message("PLAY_BOT", String.valueOf(level)));
+    }
+
+    /** Ván hai người trên máy này: mở cửa sổ riêng, không gửi gì lên server. */
+    @FXML
+    public void handlePlayLocal() {
+        clearToast();
+        LocalGameWindow.open(difficultyComboBox.getScene() == null ? null : difficultyComboBox.getScene().getWindow());
     }
 
     @FXML
@@ -709,6 +738,19 @@ public class LobbyController {
         }
     }
 
+    private void onSpectateStart(Message msg) {
+        if (msg.argCount() >= 4) {
+            String roomId = msg.arg(0);
+            String playerX = msg.arg(1);
+            String playerO = msg.arg(2);
+            String turnSymbol = msg.arg(3);
+            String encodedMoves = msg.argCount() >= 5 ? msg.arg(4) : "";
+            ClientSession.get().setCurrentGame(GameInfo.spectating(roomId, playerX, playerO, turnSymbol, encodedMoves));
+            subscriptions.disposeAll();
+            SceneManager.get().show(Screen.GAME);
+        }
+    }
+
     private void onLoggedOut(Message msg) {
         ClientSession.get().setUser(null);
         ClientSession.get().setPlayerName(null);
@@ -746,22 +788,12 @@ public class LobbyController {
         String roomId = msg.arg(0);
         String fromUser = msg.arg(1);
 
-        Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
-        if (roomsTable.getScene() != null) {
-            alert.initOwner(roomsTable.getScene().getWindow());
-        }
-        alert.setTitle("Lời mời chơi Cờ Caro");
-        alert.setHeaderText("Bạn nhận được lời mời vào phòng " + roomId);
-        alert.setContentText("Người bạn '" + fromUser + "' đang chờ bạn trong phòng " + roomId + ". Tham gia ngay?");
-
-        ButtonType joinBtn = new ButtonType("Tham gia", ButtonBar.ButtonData.OK_DONE);
-        ButtonType declineBtn = new ButtonType("Từ chối", ButtonBar.ButtonData.CANCEL_CLOSE);
-        alert.getButtonTypes().setAll(joinBtn, declineBtn);
-
-        Optional<ButtonType> choice = alert.showAndWait();
-        if (choice.isPresent() && choice.get() == joinBtn) {
-            ClientSession.get().send(new Message(Command.JOIN_ROOM.name(), roomId));
-        }
+        javafx.stage.Window owner = roomsTable.getScene() != null ? roomsTable.getScene().getWindow() : null;
+        InviteDialog.show(owner, roomId, fromUser, accepted -> {
+            if (accepted) {
+                ClientSession.get().send(new Message(Command.JOIN_ROOM.name(), roomId));
+            }
+        });
     }
 
     private void onHistoryList(Message msg) {
@@ -787,7 +819,8 @@ public class LobbyController {
             case "ALREADY_IN_ROOM" -> "Bạn hiện đang ở trong một phòng khác!";
             case "ROOM_NOT_FOUND" -> "Phòng không tồn tại hoặc đã bị hủy!";
             case "ROOM_FULL" -> "Phòng đã đủ 2 người chơi!";
-            case "ROOM_PRIVATE" -> "Đây là phòng riêng tư, bạn chưa được mời vào phòng này!";
+            case "ROOM_NOT_PLAYING" -> "Phòng này hiện chưa bắt đầu hoặc đã kết thúc!";
+            case "ROOM_PRIVATE" -> "Đây là phòng riêng tư, không hỗ trợ thao tác này!";
             case "NOT_LOGGED_IN" -> "Phiên đăng nhập đã hết hạn!";
             case "FRIEND_NOT_FOUND" -> "Không tìm thấy người chơi với email này!";
             case "CANNOT_ADD_SELF" -> "Không thể tự kết bạn với chính mình!";

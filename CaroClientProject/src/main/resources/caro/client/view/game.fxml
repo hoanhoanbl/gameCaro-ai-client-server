@@ -89,6 +89,8 @@
                                  fill="TRANSPARENT" stroke="#C8283C" strokeWidth="2" strokeLineCap="ROUND" strokeLineJoin="ROUND"/>
                     </graphic>
                 </Button>
+                <Button fx:id="drawButton" text="Cầu hòa" onAction="#offerDraw" maxWidth="Infinity"
+                        styleClass="btn-outline" minHeight="46" prefHeight="46"/>
                 <Button text="Về màn hình đầu" onAction="#back" maxWidth="Infinity"
                         styleClass="btn-outline" minHeight="46" prefHeight="46">
                     <graphic>

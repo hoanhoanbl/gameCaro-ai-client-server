@@ -3,6 +3,8 @@ package caro.client.controller;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
 import javafx.beans.binding.Bindings;
+import javafx.beans.property.BooleanProperty;
+import javafx.beans.property.SimpleBooleanProperty;
 import javafx.fxml.FXML;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
@@ -18,6 +20,7 @@ import caro.client.model.ClientSession;
 import caro.client.model.GameInfo;
 import caro.client.model.GameModel;
 import caro.client.view.BoardCanvas;
+import caro.client.view.DrawOfferDialog;
 import caro.client.view.ResultDialog;
 import caro.client.view.SurrenderDialog;
 import caro.common.model.EndReason;
@@ -41,6 +44,7 @@ public class GameController {
     @FXML private Node chat;
     @FXML private Region botSpacer;
     @FXML private Button surrenderButton;
+    @FXML private Button drawButton;
     @FXML private VBox replayBox;
     @FXML private Label replayStepLabel;
     @FXML private Button autoPlayBtn;
@@ -54,15 +58,28 @@ public class GameController {
 
     private final GameModel model = new GameModel();
     private final BusSubscriptions subscriptions = new BusSubscriptions();
+    private boolean spectator;         // chế độ khán giả (chỉ xem)
+    private String specPlayerX = "";
+    private String specPlayerO = "";
     private boolean dialogOpen;        // hộp thoại kết quả đang mở
     private boolean opponentGone;      // đối thủ đã rời phòng: không còn Chơi lại
     private Dialog<Boolean> confirmDialog;   // hộp thoại xác nhận đầu hàng đang mở, null nếu không có
+    private Dialog<Boolean> drawDialog;      // hộp thoại đối thủ đề nghị hòa đang mở, null nếu không có
+    private final BooleanProperty drawPending = new SimpleBooleanProperty();   // mình đã đề nghị hòa, đang chờ trả lời
     private Timeline replayTimeline;
 
     @FXML
     public void initialize() {
         GameInfo info = ClientSession.get().currentGame();
-        if (info != null) {
+        spectator = info != null && info.spectator();
+        if (spectator) {
+            specPlayerX = info.playerXName();
+            specPlayerO = info.playerOName();
+            Symbol turnNow = parseSymbol(info.firstSymbol(), Symbol.X);
+            model.start(Symbol.X, "", turnNow);
+            applyEncodedMoves(info.encodedMoves());
+            model.currentTurn.set(turnNow);
+        } else if (info != null) {
             model.start(parseSymbol(info.mySymbol(), Symbol.X), info.opponentName(),
                     parseSymbol(info.firstSymbol(), Symbol.X));
         } else {
@@ -80,9 +97,13 @@ public class GameController {
         }
 
         boardCanvas.setModel(model);
-        boardCanvas.setOnCellClicked(this::sendMove);
+        if (!spectator) {
+            boardCanvas.setOnCellClicked(this::sendMove);
+        }
 
-        infoLabel.setText(vsBot ? "Cờ Caro · Ván đấu với robot" : "Cờ Caro · Ván đấu online");
+        infoLabel.setText(spectator
+                ? "Cờ Caro · Đang xem (Khán giả)"
+                : (vsBot ? "Cờ Caro · Ván đấu với robot" : "Cờ Caro · Ván đấu online"));
         turnLabel.textProperty().bind(Bindings.createStringBinding(
                 this::turnText, model.currentTurn, model.mySymbol, model.outcome));
         if (moveCountLabel != null) {
@@ -91,7 +112,20 @@ public class GameController {
                     model.totalMovesProperty()));
         }
         errorLabel.textProperty().bind(model.errorMessage);
-        surrenderButton.disableProperty().bind(model.outcome.isNotNull());   // hết ván thì không đầu hàng được
+        if (drawButton != null) {
+            if (spectator || vsBot) {   // khán giả chỉ xem; không cầu hòa với máy
+                drawButton.setVisible(false);
+                drawButton.setManaged(false);
+            } else {
+                drawButton.disableProperty().bind(model.outcome.isNotNull().or(drawPending));
+            }
+        }
+        if (spectator) {
+            surrenderButton.setVisible(false);
+            surrenderButton.setManaged(false);
+        } else {
+            surrenderButton.disableProperty().bind(model.outcome.isNotNull());   // hết ván thì không đầu hàng được
+        }
 
         updatePlayerRows();
         model.mySymbol.addListener((obs, o, n) -> updatePlayerRows());
@@ -114,7 +148,11 @@ public class GameController {
                 .on(Command.ERROR, this::handleError)
                 .on(Command.GAME_OVER, this::handleGameOver)
                 .on(Command.GAME_START, this::handleGameStart)
+                .on(Command.SPECTATE_START, this::handleSpectateStart)
                 .on(Command.REMATCH_REQUESTED, this::handleRematchRequested)
+                .on(Command.DRAW_OFFERED, this::handleDrawOffered)
+                .on(Command.DRAW_DECLINED, this::handleDrawDeclined)
+                .on(Command.DRAW_CANCELLED, this::handleDrawCancelled)
                 .on(Command.OPPONENT_LEFT_ROOM, this::handleOpponentLeft)
                 .on(Command.BACK_TO_LOGIN, msg -> leaveTo(screenAfter(Command.BACK_TO_LOGIN, model.isOver())))
                 .on(Command.ROOM_LIST, msg -> leaveTo(screenAfter(Command.ROOM_LIST, model.isOver())))
@@ -123,12 +161,17 @@ public class GameController {
 
     private void updatePlayerRows() {
         if (playerXRow == null || playerORow == null) return;
-        Symbol me = model.mySymbol.get();
-        String opp = model.opponentName.get();
-        String oppDisplay = (opp == null || opp.isBlank()) ? "Đối thủ" : ("BOT".equalsIgnoreCase(opp) ? "BOT" : opp + " · đối thủ");
+        if (spectator) {
+            playerXNameLabel.setText(specPlayerX.isBlank() ? "Người chơi X" : specPlayerX);
+            playerONameLabel.setText(specPlayerO.isBlank() ? "Người chơi O" : specPlayerO);
+        } else {
+            Symbol me = model.mySymbol.get();
+            String opp = model.opponentName.get();
+            String oppDisplay = (opp == null || opp.isBlank()) ? "Đối thủ" : ("BOT".equalsIgnoreCase(opp) ? "BOT" : opp + " · đối thủ");
 
-        playerXNameLabel.setText(me == Symbol.X ? "Bạn" : oppDisplay);
-        playerONameLabel.setText(me == Symbol.O ? "Bạn" : oppDisplay);
+            playerXNameLabel.setText(me == Symbol.X ? "Bạn" : oppDisplay);
+            playerONameLabel.setText(me == Symbol.O ? "Bạn" : oppDisplay);
+        }
 
         boolean xActive = !model.isOver() && model.currentTurn.get() == Symbol.X;
         boolean oActive = !model.isOver() && model.currentTurn.get() == Symbol.O;
@@ -144,6 +187,16 @@ public class GameController {
 
     private String turnText() {
         GameModel.Outcome o = model.outcome.get();
+        if (spectator) {
+            if (o != null) {
+                if (o.isDraw()) return "Kết thúc: Hòa!";
+                String winnerName = o.winner() == Symbol.X ? specPlayerX : specPlayerO;
+                return "Kết thúc: " + (winnerName.isBlank() ? o.winner() : winnerName) + " (" + o.winner() + ") thắng!";
+            }
+            Symbol t = model.currentTurn.get();
+            String who = t == Symbol.X ? specPlayerX : specPlayerO;
+            return "Lượt " + (who.isBlank() ? t.name() : who) + " (" + t + ")";
+        }
         if (o != null) return "Kết thúc: " + ResultDialog.title(o.resultFor(model.mySymbol.get()));
         return model.isMyTurn() ? "Đến lượt bạn (" + model.currentTurn.get() + ")"
                 : "Lượt đối thủ (" + model.currentTurn.get() + ")";
@@ -168,8 +221,54 @@ public class GameController {
         return !model.isOver() && !confirmOpen;
     }
 
+    /** Nút Cầu hòa: gửi {@code DRAW_OFFER}, khóa nút cho tới khi đối thủ trả lời hoặc đề nghị bị hủy. */
+    @FXML
+    private void offerDraw() {
+        if (spectator || model.isOver() || drawPending.get()) return;
+        drawPending.set(true);
+        model.errorMessage.set("Đã gửi đề nghị hòa, đang chờ đối thủ…");
+        ClientSession.get().send(new Message(Command.DRAW_OFFER.name()));
+    }
+
+    /** {@code DRAW_OFFERED|fromName}: đối thủ đề nghị hòa; hỏi mình đồng ý hay từ chối. */
+    private void handleDrawOffered(Message msg) {
+        if (spectator || model.isOver()) return;
+        closeDrawDialog();
+        String from = msg.argCount() > 0 ? msg.arg(0) : "";
+        drawDialog = DrawOfferDialog.show(
+                boardCanvas.getScene() == null ? null : boardCanvas.getScene().getWindow(), from, this::onDrawAnswer);
+    }
+
+    private void onDrawAnswer(boolean accepted) {
+        if (drawDialog == null) return;   // đã đóng bằng code (đề nghị bị hủy, ván kết thúc): không gửi lệnh thừa
+        drawDialog = null;
+        if (model.isOver()) return;
+        ClientSession.get().send(new Message((accepted ? Command.DRAW_ACCEPT : Command.DRAW_DECLINE).name()));
+    }
+
+    /** Đóng hộp thoại đề nghị hòa bằng code mà không gửi gì lên server. */
+    private void closeDrawDialog() {
+        Dialog<Boolean> d = drawDialog;
+        drawDialog = null;
+        if (d != null) d.close();
+    }
+
+    /** {@code DRAW_DECLINED|byName}: đối thủ từ chối; ván tiếp tục. */
+    private void handleDrawDeclined(Message msg) {
+        drawPending.set(false);
+        String by = msg.argCount() > 0 && !msg.arg(0).isBlank() ? msg.arg(0) : "Đối thủ";
+        model.errorMessage.set(by + " từ chối hòa.");
+    }
+
+    /** {@code DRAW_CANCELLED}: có nước đi mới nên đề nghị đang chờ bị hủy. */
+    private void handleDrawCancelled(Message msg) {
+        drawPending.set(false);
+        closeDrawDialog();
+        model.errorMessage.set("Đề nghị hòa đã bị hủy do có nước đi mới.");
+    }
+
     private void sendMove(int row, int col) {
-        if (model.isOver()) return;   // server cũng sẽ trả NO_GAME, chặn sớm cho đỡ hiện lỗi thừa
+        if (spectator || model.isOver()) return;   // khán giả chỉ xem; hết ván thì chặn sớm
         ClientSession.get().send(new Message(Command.MOVE.name(), String.valueOf(row), String.valueOf(col)));
     }
 
@@ -182,6 +281,7 @@ public class GameController {
             int col = Integer.parseInt(msg.arg(2));
             Symbol next = Symbol.valueOf(msg.arg(3));
             model.applyMove(symbol, row, col, next);
+            drawPending.set(false);   // nước đi mới hủy mọi đề nghị hòa đang chờ
         } catch (IllegalArgumentException e) {   // gồm NumberFormatException
             System.err.println("[GameController] MOVED sai định dạng: " + msg.format() + " (" + e.getMessage() + ")");
         }
@@ -192,6 +292,7 @@ public class GameController {
         String code = msg.argCount() > 0 ? msg.arg(0) : "";
         String text = msg.argCount() > 1 && !msg.arg(1).isBlank() ? msg.arg(1) : code;
         model.errorMessage.set(text.isEmpty() ? "Lỗi không xác định" : text);
+        if (code.startsWith("DRAW_") || "NO_DRAW_OFFER".equals(code)) drawPending.set(false);   // đề nghị bị từ chối ở server
         if ("OPPONENT_GONE".equals(code)) opponentLeft();
     }
 
@@ -206,8 +307,45 @@ public class GameController {
         }
         ClientSession.get().setCurrentGame(info);
         opponentGone = false;
+        drawPending.set(false);
+        closeDrawDialog();
         stopAutoPlay();
         model.start(parseSymbol(info.mySymbol(), Symbol.X), info.opponentName(), parseSymbol(info.firstSymbol(), Symbol.X));
+    }
+
+    private void handleSpectateStart(Message msg) {
+        if (msg.argCount() < 4) return;
+        String roomId = msg.arg(0);
+        String px = msg.arg(1);
+        String po = msg.arg(2);
+        String turn = msg.arg(3);
+        String encodedMoves = msg.argCount() >= 5 ? msg.arg(4) : "";
+        GameInfo info = GameInfo.spectating(roomId, px, po, turn, encodedMoves);
+        ClientSession.get().setCurrentGame(info);
+        spectator = true;
+        specPlayerX = px;
+        specPlayerO = po;
+        stopAutoPlay();
+        Symbol turnNow = parseSymbol(turn, Symbol.X);
+        model.start(Symbol.X, "", turnNow);
+        applyEncodedMoves(encodedMoves);
+        model.currentTurn.set(turnNow);
+        updatePlayerRows();
+    }
+
+    private void applyEncodedMoves(String encodedMoves) {
+        if (encodedMoves == null || encodedMoves.isBlank()) return;
+        for (String part : encodedMoves.split(";")) {
+            String[] p = part.split(",");
+            if (p.length != 3) continue;
+            try {
+                Symbol sym = Symbol.valueOf(p[0].trim());
+                int r = Integer.parseInt(p[1].trim());
+                int c = Integer.parseInt(p[2].trim());
+                Symbol next = sym == Symbol.X ? Symbol.O : Symbol.X;
+                model.applyMove(sym, r, c, next);
+            } catch (IllegalArgumentException ignored) { }
+        }
     }
 
     /** {@code REMATCH_REQUESTED|fromName}: đối thủ muốn chơi lại; mở lại hộp thoại để mình đồng ý. */
@@ -219,6 +357,10 @@ public class GameController {
 
     /** {@code OPPONENT_LEFT_ROOM}: đối thủ đã về sảnh. */
     private void handleOpponentLeft(Message msg) {
+        if (spectator) {
+            model.errorMessage.set("Phòng đấu đã đóng.");
+            return;
+        }
         model.errorMessage.set("Đối thủ đã rời phòng.");
         opponentLeft();
     }
@@ -259,12 +401,18 @@ public class GameController {
             List<GameModel.Cell> cells = parseCells(msg.argCount() > 2 ? msg.arg(2) : "");
             model.finish(winner, reason, cells);
             if (confirmDialog != null) confirmDialog.close();   // ván đã xong, không hỏi đầu hàng nữa
+            drawPending.set(false);
+            closeDrawDialog();                                   // ván đã xong, không hỏi hòa nữa
         } catch (IllegalArgumentException e) {   // gồm NumberFormatException
             System.err.println("[GameController] GAME_OVER sai định dạng: " + msg.format() + " (" + e.getMessage() + ")");
             return;
         }
 
-        showResultDialog();
+        if (!spectator) {
+            showResultDialog();
+        } else {
+            model.errorMessage.set("Ván đấu đã kết thúc. Bạn có thể tua lại các nước đi bên dưới.");
+        }
     }
 
     /**
@@ -383,6 +531,14 @@ public class GameController {
     private void back() {
         stopAutoPlay();
         if (confirmDialog != null) confirmDialog.close();
+        closeDrawDialog();
+        if (spectator) {
+            ClientSession.get().send(new Message(Command.LEAVE_SPECTATE.name()));
+            ClientSession.get().setCurrentGame(null);
+            subscriptions.disposeAll();
+            SceneManager.get().show(Screen.LOBBY);
+            return;
+        }
         if (!model.isOver()) {
             ClientSession.get().send(new Message(Command.SURRENDER.name()));
         }

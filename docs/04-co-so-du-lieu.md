@@ -28,7 +28,7 @@ Ván của **khách** với bot **không lưu**: `GameSession` chỉ gọi `Matc
 | `vs_bot` | BOOLEAN | |
 | `bot_level` | TINYINT, NULL | |
 | `winner` | ENUM('X','O','DRAW') | |
-| `reason` | ENUM('FIVE','SURRENDER','LEFT','FULL') | |
+| `reason` | ENUM('FIVE','SURRENDER','LEFT','FULL','AGREED') | |
 | `move_count` | INT | |
 | `started_at`, `ended_at` | DATETIME | |
 

@@ -45,6 +45,7 @@ class FxmlLoadTest {
         assumeTrue(fxAvailable, "không có JavaFX");
         for (Screen s : Screen.values()) load(s.name().toLowerCase() + ".fxml");
         load("chat.fxml");
+        load("local-game.fxml");
     }
 
     @Test

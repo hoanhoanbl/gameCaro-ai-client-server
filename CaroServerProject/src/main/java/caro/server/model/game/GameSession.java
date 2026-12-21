@@ -13,8 +13,11 @@ import caro.server.model.dao.MatchRecorder;
 import caro.server.model.player.Player;
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Trọng tài một ván cờ (FE-09). Là nơi duy nhất quyết định nước đi hợp lệ và thắng/thua/hòa (R7).
@@ -40,6 +43,13 @@ public class GameSession {
     private GameResult result;          // != null khi ván đã kết thúc
     private Instant startedAt;
     private boolean rematchX, rematchO;   // ai đã bấm Chơi lại sau ván vừa rồi
+    private final List<String> moveHistory = new ArrayList<>();
+    private final Set<Player> spectators = ConcurrentHashMap.newKeySet();
+
+    /** Mỗi bên được đề nghị hòa tối đa chừng này lần mỗi ván. */
+    public static final int MAX_DRAW_OFFERS = 3;
+    private Symbol drawOfferedBy;             // != null khi có đề nghị hòa đang chờ trả lời
+    private int drawOffersX, drawOffersO;     // số lần mỗi bên đã đề nghị trong ván này
 
     public GameSession(String roomId, Player x, Player o, GameEndListener listener, MatchRecorder recorder) {
         this.roomId = Objects.requireNonNull(roomId, "roomId");
@@ -87,8 +97,10 @@ public class GameSession {
 
             board.place(row, col, s);
             moveCount++;
+            moveHistory.add(s.name() + "," + row + "," + col);
             turn = opposite(s);
             broadcast(GameMessages.moved(s, row, col, turn));
+            cancelDrawOffer();
 
             List<int[]> winLine = WinChecker.findWinLine(board, row, col);
             if (!winLine.isEmpty()) {
@@ -100,6 +112,83 @@ public class GameSession {
             }
         }
         afterGameEnded(ended);
+    }
+
+    /**
+     * {@code DRAW_OFFER}: đề nghị hòa. Chỉ hợp lệ khi ván người–người đang diễn ra, chưa có đề nghị nào chờ và
+     * người gửi chưa dùng hết {@link #MAX_DRAW_OFFERS} lần. Đối thủ nhận {@code DRAW_OFFERED}.
+     */
+    public void handleDrawOffer(Player p) {
+        synchronized (this) {
+            Symbol s = activeSymbol(p);
+            if (s == null) return;
+            Player other = playerOf(opposite(s));
+            if (p.isBot() || other.isBot()) {
+                p.send(ErrorMessages.error("DRAW_NOT_ALLOWED", "Không thể cầu hòa với máy"));
+                return;
+            }
+            if (drawOfferedBy != null) {
+                p.send(ErrorMessages.error("DRAW_PENDING", "Đang có một đề nghị hòa chờ trả lời"));
+                return;
+            }
+            if ((s == Symbol.X ? drawOffersX : drawOffersO) >= MAX_DRAW_OFFERS) {
+                p.send(ErrorMessages.error("DRAW_LIMIT", "Bạn đã hết lượt cầu hòa trong ván này"));
+                return;
+            }
+            if (s == Symbol.X) drawOffersX++; else drawOffersO++;
+            drawOfferedBy = s;
+            other.send(GameMessages.drawOffered(p.getName()));
+        }
+    }
+
+    /** {@code DRAW_ACCEPT}: đồng ý đề nghị của đối thủ → ván hòa với lý do {@code AGREED}, cả hai nhận {@code GAME_OVER}. */
+    public void handleDrawAccept(Player p) {
+        GameResult ended;
+        synchronized (this) {
+            if (!hasOfferToAnswer(p)) return;
+            ended = finish(GameResult.agreedDraw(), true);   // finish() xóa đề nghị chờ
+        }
+        afterGameEnded(ended);
+    }
+
+    /** {@code DRAW_DECLINE}: từ chối đề nghị của đối thủ; người đề nghị nhận {@code DRAW_DECLINED}, ván tiếp tục. */
+    public void handleDrawDecline(Player p) {
+        synchronized (this) {
+            if (!hasOfferToAnswer(p)) return;
+            Player offerer = playerOf(drawOfferedBy);
+            drawOfferedBy = null;
+            offerer.send(GameMessages.drawDeclined(p.getName()));
+        }
+    }
+
+    /** Ký hiệu của {@code p} nếu ván đang diễn ra; ngược lại báo {@code NO_GAME} và trả null (gọi trong khóa). */
+    private Symbol activeSymbol(Player p) {
+        Symbol s = symbolOf(p);
+        if (s == null || !started || result != null) {
+            p.send(ErrorMessages.error("NO_GAME", "Bạn không ở trong ván nào đang diễn ra"));
+            return null;
+        }
+        return s;
+    }
+
+    /** true nếu có đề nghị hòa của đối thủ để {@code p} trả lời; ngược lại đã báo lỗi cho {@code p} (gọi trong khóa). */
+    private boolean hasOfferToAnswer(Player p) {
+        Symbol s = activeSymbol(p);
+        if (s == null) return false;
+        if (drawOfferedBy == null || drawOfferedBy == s) {
+            p.send(ErrorMessages.error("NO_DRAW_OFFER", "Đối thủ chưa đề nghị hòa"));
+            return false;
+        }
+        return true;
+    }
+
+    /** Hủy đề nghị hòa đang chờ (nếu có) và báo cả hai người chơi (gọi trong khóa). */
+    private void cancelDrawOffer() {
+        if (drawOfferedBy == null) return;
+        drawOfferedBy = null;
+        Message cancelled = GameMessages.drawCancelled();
+        playerX.send(cancelled);
+        playerO.send(cancelled);
     }
 
     /** {@code SURRENDER}: người còn lại thắng, cả hai nhận {@code GAME_OVER}. */
@@ -126,7 +215,11 @@ public class GameSession {
             Symbol s = symbolOf(p);
             if (s == null || !started || result != null) return;
             ended = finish(GameResult.win(opposite(s), EndReason.LEFT), false);
-            playerOf(opposite(s)).send(GameMessages.gameOver(ended));
+            Message overMsg = GameMessages.gameOver(ended);
+            playerOf(opposite(s)).send(overMsg);
+            for (Player sp : spectators) {
+                sp.send(overMsg);
+            }
         }
         afterGameEnded(ended);
     }
@@ -165,13 +258,22 @@ public class GameSession {
         playerX = playerO;
         playerO = oldX;
         board = new Board();
+        moveHistory.clear();
         turn = FIRST;
         moveCount = 0;
         result = null;
         rematchX = rematchO = false;
+        drawOfferedBy = null;
+        drawOffersX = drawOffersO = 0;
         startedAt = Instant.now();
         playerX.send(GameMessages.gameStart(roomId, Symbol.X, playerO.getName(), FIRST));
         playerO.send(GameMessages.gameStart(roomId, Symbol.O, playerX.getName(), FIRST));
+        if (!spectators.isEmpty()) {
+            Message specMsg = GameMessages.spectateStart(roomId, playerX.getName(), playerO.getName(), FIRST.name(), "");
+            for (Player sp : spectators) {
+                sp.send(specMsg);
+            }
+        }
     }
 
     public synchronized boolean isFinished() { return result != null; }
@@ -201,14 +303,32 @@ public class GameSession {
 
     private static Symbol opposite(Symbol s) { return s == Symbol.X ? Symbol.O : Symbol.X; }
 
+    public synchronized void addSpectator(Player sp) {
+        if (sp == null) return;
+        spectators.add(sp);
+        String encodedMoves = String.join(";", moveHistory);
+        sp.send(GameMessages.spectateStart(roomId, playerX.getName(), playerO.getName(), turn.name(), encodedMoves));
+        if (result != null) {
+            sp.send(GameMessages.gameOver(result));
+        }
+    }
+
+    public void removeSpectator(Player sp) {
+        if (sp != null) spectators.remove(sp);
+    }
+
     private void broadcast(Message msg) {
         playerX.send(msg);
         playerO.send(msg);
+        for (Player sp : spectators) {
+            sp.send(msg);
+        }
     }
 
     /** Chốt kết quả (gọi trong khóa). {@code notifyBoth}: gửi GAME_OVER cho cả hai. */
     private GameResult finish(GameResult r, boolean notifyBoth) {
         result = r;
+        drawOfferedBy = null;
         if (notifyBoth) broadcast(GameMessages.gameOver(r));
         return r;
     }

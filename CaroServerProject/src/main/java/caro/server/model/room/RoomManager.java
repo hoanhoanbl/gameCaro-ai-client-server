@@ -88,6 +88,16 @@ public class RoomManager implements GameEndListener {
      * @return phòng đã được dọn dẹp, hoặc null nếu người chơi không ở trong phòng nào
      */
     public Room onDisconnect(Player p) {
+        Room specRoom = findSpectatingRoomOf(p);
+        if (specRoom != null) {
+            specRoom.removeSpectator(p);
+            GameSession specSession = specRoom.getSession();
+            if (specSession != null) {
+                specSession.removeSpectator(p);
+            }
+            return null;
+        }
+
         Room r = findRoomOf(p);
         if (r == null) {
             GameSession session = findSessionOf(p);
@@ -114,6 +124,14 @@ public class RoomManager implements GameEndListener {
         if (p == null) return null;
         for (Room r : rooms.values()) {
             if (r.hasPlayer(p)) return r;
+        }
+        return null;
+    }
+
+    public Room findSpectatingRoomOf(Player p) {
+        if (p == null) return null;
+        for (Room r : rooms.values()) {
+            if (r.hasSpectator(p)) return r;
         }
         return null;
     }

@@ -29,6 +29,11 @@ public record GameResult(Symbol winner, EndReason reason, List<int[]> winLine) {
         return new GameResult(null, EndReason.FULL, List.of());
     }
 
+    /** Hòa do hai người chơi đồng ý ({@link EndReason#AGREED}). */
+    public static GameResult agreedDraw() {
+        return new GameResult(null, EndReason.AGREED, List.of());
+    }
+
     public boolean isDraw() {
         return winner == null;
     }

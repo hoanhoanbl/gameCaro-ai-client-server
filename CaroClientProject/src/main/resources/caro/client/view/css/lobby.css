@@ -210,6 +210,21 @@
 }
 .btn-join-sm:hover { -fx-background-color: -blue-hover; }
 
+.btn-spectate-sm {
+    -fx-background-color: -card-bg;
+    -fx-background-radius: 6;
+    -fx-border-color: -ink;
+    -fx-border-width: 1;
+    -fx-border-radius: 6;
+    -fx-text-fill: -ink;
+    -fx-font-size: 12.5px;
+    -fx-font-weight: 800;
+    -fx-min-height: 32px; -fx-pref-height: 32px;
+    -fx-padding: 0 14;
+    -fx-cursor: hand;
+}
+.btn-spectate-sm:hover { -fx-background-color: -yellow-hl; }
+
 .notebook-table .table-row-cell.room-open { -fx-cursor: hand; }
 .notebook-table .table-row-cell.room-open:hover { -fx-background-color: #EAF6EC; }
 .notebook-table .table-row-cell.room-open:selected { -fx-background-color: #DCE6FB; }
@@ -283,6 +298,7 @@
 }
 .mode-icon-friend { -fx-background-color: #E6ECFC; }
 .mode-icon-bot { -fx-background-color: #F2EBD6; }
+.mode-icon-local { -fx-background-color: #FBE7EA; }
 
 /* Số phòng cạnh tên tab */
 .tab-count {
