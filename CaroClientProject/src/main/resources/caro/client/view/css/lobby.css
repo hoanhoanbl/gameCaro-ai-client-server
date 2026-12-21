@@ -283,6 +283,7 @@
 }
 .mode-icon-friend { -fx-background-color: #E6ECFC; }
 .mode-icon-bot { -fx-background-color: #F2EBD6; }
+.mode-icon-local { -fx-background-color: #FBE7EA; }
 
 /* Số phòng cạnh tên tab */
 .tab-count {

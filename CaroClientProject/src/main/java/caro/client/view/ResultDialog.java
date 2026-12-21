@@ -3,9 +3,11 @@ package caro.client.view;
 import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.Dialog;
+import javafx.stage.Modality;
 import javafx.stage.Window;
 import caro.client.model.GameModel.Result;
 import caro.common.model.EndReason;
+import caro.common.model.Symbol;
 
 import java.util.function.Consumer;
 
@@ -51,6 +53,49 @@ public final class ResultDialog {
         dialog.setResultConverter(bt -> bt == rematch ? Choice.REMATCH : bt == leave ? Choice.LEAVE : Choice.CLOSE);
         dialog.setOnHidden(e -> onChoice.accept(dialog.getResult() == null ? Choice.CLOSE : dialog.getResult()));
         dialog.show();
+    }
+
+    /** Nút bấm trong hộp thoại kết quả của ván hai người trên một máy. */
+    public enum LocalChoice { NEW_GAME, CLOSE }
+
+    /**
+     * Hộp thoại kết quả ván hai người trên một máy: "X thắng!" / "O thắng!" / "Hòa", nút Ván mới / Xem bàn cờ.
+     * Không chặn, giống {@link #show(Window, Result, EndReason, boolean, Consumer)}.
+     *
+     * @param winner   X hoặc O, null nếu hòa
+     * @param onChoice nhận nút được chọn đúng một lần ({@link LocalChoice#CLOSE} khi đóng bằng nút X)
+     */
+    public static void showLocal(Window owner, Symbol winner, EndReason reason, Consumer<LocalChoice> onChoice) {
+        ButtonType newGame = new ButtonType("Ván mới", ButtonBar.ButtonData.YES);
+        ButtonType close = new ButtonType("Xem bàn cờ", ButtonBar.ButtonData.CANCEL_CLOSE);
+
+        Dialog<LocalChoice> dialog = new Dialog<>();
+        if (owner != null) {
+            dialog.initOwner(owner);
+            dialog.initModality(Modality.WINDOW_MODAL);   // chỉ chặn cửa sổ ván 2 người, không chặn cửa sổ chính
+        }
+        dialog.setTitle("Kết thúc ván");
+        dialog.setHeaderText(localTitle(winner));
+        dialog.setContentText(localReasonText(winner, reason));
+        dialog.getDialogPane().getButtonTypes().setAll(newGame, close);
+        dialog.setResultConverter(bt -> bt == newGame ? LocalChoice.NEW_GAME : LocalChoice.CLOSE);
+        dialog.setOnHidden(e -> onChoice.accept(dialog.getResult() == null ? LocalChoice.CLOSE : dialog.getResult()));
+        dialog.show();
+    }
+
+    /** Tiêu đề ván hai người trên một máy: null (hòa) → "Hòa". */
+    public static String localTitle(Symbol winner) {
+        return winner == null || winner == Symbol.EMPTY ? "Hòa" : winner + " thắng!";
+    }
+
+    /** Lý do kết thúc ván hai người trên một máy. */
+    public static String localReasonText(Symbol winner, EndReason reason) {
+        return switch (reason) {
+            case FIVE -> winner + " có 5 quân liên tiếp.";
+            case FULL -> "Bàn cờ đã kín, không ai có 5 quân.";
+            case SURRENDER -> winner + " thắng do đối phương đầu hàng.";
+            case LEFT -> winner + " thắng do đối phương rời ván.";
+        };
     }
 
     /** Dòng tiêu đề lớn của hộp thoại. */

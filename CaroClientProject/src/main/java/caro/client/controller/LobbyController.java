@@ -1,5 +1,6 @@
 package caro.client.controller;
 
+import caro.client.app.LocalGameWindow;
 import caro.client.app.SceneManager;
 import caro.client.app.Screen;
 import caro.client.model.ClientSession;
@@ -482,6 +483,13 @@ public class LobbyController {
         int level = idx >= 0 ? idx + 1 : 1;
         toast(Tone.INFO, "Đang khởi tạo ván đấu với máy (Mức " + level + ")...");
         ClientSession.get().send(new Message("PLAY_BOT", String.valueOf(level)));
+    }
+
+    /** Ván hai người trên máy này: mở cửa sổ riêng, không gửi gì lên server. */
+    @FXML
+    public void handlePlayLocal() {
+        clearToast();
+        LocalGameWindow.open(difficultyComboBox.getScene() == null ? null : difficultyComboBox.getScene().getWindow());
     }
 
     @FXML
