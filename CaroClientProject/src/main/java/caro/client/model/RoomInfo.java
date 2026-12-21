@@ -10,6 +10,6 @@ public record RoomInfo(String id, String owner, String status) {
     }
 
     public String getStatusDisplay() {
-        return isWaiting() ? "Đang chờ" : "Đang thi đấu";
+        return isWaiting() ? "Còn chỗ" : "Đang đấu";
     }
 }

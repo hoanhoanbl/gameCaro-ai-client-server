@@ -12,19 +12,29 @@ import caro.client.model.User;
 import caro.client.view.SymbolIcon;
 import caro.common.protocol.Command;
 import caro.common.protocol.Message;
+import javafx.animation.PauseTransition;
 import javafx.beans.property.SimpleBooleanProperty;
+import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
+import javafx.collections.ListChangeListener;
+import javafx.collections.transformation.FilteredList;
+import javafx.collections.transformation.SortedList;
 import javafx.fxml.FXML;
 import javafx.geometry.Pos;
 import javafx.scene.control.*;
+import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Circle;
 
+import javafx.util.Duration;
+
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
@@ -39,9 +49,20 @@ public class LobbyController {
     @FXML private Label welcomeEmailLabel;
     @FXML private TableView<RoomInfo> roomsTable;
     @FXML private TableColumn<RoomInfo, String> roomIdCol;
-    @FXML private TableColumn<RoomInfo, String> ownerCol;
-    @FXML private TableColumn<RoomInfo, String> statusCol;
+    @FXML private TableColumn<RoomInfo, RoomInfo> ownerCol;
+    @FXML private TableColumn<RoomInfo, RoomInfo> statusCol;
+    @FXML private TableColumn<RoomInfo, RoomInfo> actionCol;
     @FXML private Button joinRoomBtn;
+    @FXML private Label selectedRoomHint;
+    @FXML private Label roomsEmptyTitle;
+    @FXML private ToggleButton filterAllBtn;
+    @FXML private ToggleButton filterOpenBtn;
+    @FXML private ToggleButton filterFullBtn;
+    @FXML private Label avatarLabel;
+    @FXML private HBox statsBar;
+    @FXML private Region winBar;
+    @FXML private Region lossBar;
+    @FXML private Region drawBar;
     @FXML private ComboBox<String> difficultyComboBox;
     @FXML private Label messageLabel;
     @FXML private Label winsLabel;
@@ -75,6 +96,8 @@ public class LobbyController {
     private final Set<String> checkedFriends = new HashSet<>();
     private final Set<Integer> checkedHistoryIds = new HashSet<>();
     private final List<String> pendingInviteFriends = new ArrayList<>();
+    private final PauseTransition toastTimer = new PauseTransition(Duration.seconds(3.5));
+    private FilteredList<RoomInfo> filteredRooms;
 
     @FXML
     public void initialize() {
@@ -92,24 +115,140 @@ public class LobbyController {
             int total = user.getTotalMatches();
             int winRate = total > 0 ? (int) Math.round(user.getWins() * 100.0 / total) : 0;
             totalMatchesLabel.setText(total + " trận · thắng " + winRate + "%");
+            bindStatsBar(user.getWins(), user.getLosses(), user.getDraws());
         } else if (session.playerName() != null) {
             welcomeLabel.setText(session.playerName() + (session.isGuest() ? " [Khách]" : ""));
         }
+        String shownName = user != null ? user.getName() : session.playerName();
+        if (avatarLabel != null) avatarLabel.setText(initialOf(shownName));
+        setupToast();
 
-        // Cấu hình bảng danh sách phòng
+        // Cấu hình bảng danh sách phòng: lọc theo trạng thái, phòng còn chỗ xếp trước
+        roomsTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY);
         roomIdCol.setCellValueFactory(data -> new SimpleStringProperty(data.getValue().getId()));
-        ownerCol.setCellValueFactory(data -> new SimpleStringProperty(data.getValue().getOwner()));
-        statusCol.setCellValueFactory(data -> new SimpleStringProperty(data.getValue().getStatusDisplay()));
-        roomsTable.setItems(lobbyModel.getRooms());
+        ownerCol.setCellValueFactory(data -> new SimpleObjectProperty<>(data.getValue()));
+        statusCol.setCellValueFactory(data -> new SimpleObjectProperty<>(data.getValue()));
+        actionCol.setCellValueFactory(data -> new SimpleObjectProperty<>(data.getValue()));
+        for (TableColumn<RoomInfo, ?> col : roomsTable.getColumns()) col.setSortable(false);
+
+        roomIdCol.setCellFactory(col -> new TableCell<>() {
+            @Override
+            protected void updateItem(String item, boolean empty) {
+                super.updateItem(item, empty);
+                setText(null);
+                if (empty || item == null) {
+                    setGraphic(null);
+                    return;
+                }
+                Label id = new Label(item);
+                id.getStyleClass().add("room-id-text");
+                setGraphic(id);
+            }
+        });
+        ownerCol.setCellFactory(col -> new TableCell<>() {
+            @Override
+            protected void updateItem(RoomInfo room, boolean empty) {
+                super.updateItem(room, empty);
+                setText(null);
+                if (empty || room == null) {
+                    setGraphic(null);
+                    return;
+                }
+                Label avatar = new Label(initialOf(room.getOwner()));
+                avatar.getStyleClass().add("avatar-badge-sm");
+                if (!room.isWaiting()) avatar.getStyleClass().add("offline");
+                HBox box = new HBox(10, avatar, new Label(room.getOwner()));
+                box.setAlignment(Pos.CENTER_LEFT);
+                setGraphic(box);
+            }
+        });
+        statusCol.setCellFactory(col -> new TableCell<>() {
+            @Override
+            protected void updateItem(RoomInfo room, boolean empty) {
+                super.updateItem(room, empty);
+                setText(null);
+                if (empty || room == null) {
+                    setGraphic(null);
+                    return;
+                }
+                boolean open = room.isWaiting();
+                Label pill = new Label(room.getStatusDisplay() + " · " + (open ? "1/2" : "2/2"));
+                pill.getStyleClass().addAll("status-pill", open ? "status-pill-open" : "status-pill-full");
+                if (open) pill.setGraphic(new Circle(3.5, Color.web("#1F7A3E")));
+                setGraphic(pill);
+            }
+        });
+        actionCol.setCellFactory(col -> new TableCell<>() {
+            @Override
+            protected void updateItem(RoomInfo room, boolean empty) {
+                super.updateItem(room, empty);
+                setText(null);
+                if (empty || room == null) {
+                    setGraphic(null);
+                    return;
+                }
+                if (room.isWaiting()) {
+                    Button join = new Button("Vào");
+                    join.getStyleClass().add("btn-join-sm");
+                    join.setOnAction(e -> joinRoom(room));
+                    setGraphic(join);
+                } else {
+                    Label full = new Label("Đã đầy");
+                    full.getStyleClass().add("room-lock-text");
+                    setGraphic(full);
+                }
+                setAlignment(Pos.CENTER_RIGHT);
+            }
+        });
+
+        filteredRooms = new FilteredList<>(lobbyModel.getRooms(), r -> true);
+        SortedList<RoomInfo> sortedRooms = new SortedList<>(filteredRooms,
+                Comparator.comparing((RoomInfo r) -> !r.isWaiting())
+                        .thenComparingInt((RoomInfo r) -> r.getId().length())
+                        .thenComparing(RoomInfo::getId));
+        roomsTable.setItems(sortedRooms);
+
+        ToggleGroup filterGroup = new ToggleGroup();
+        filterAllBtn.setToggleGroup(filterGroup);
+        filterOpenBtn.setToggleGroup(filterGroup);
+        filterFullBtn.setToggleGroup(filterGroup);
+        // Luôn có đúng 1 bộ lọc được chọn
+        filterGroup.selectedToggleProperty().addListener((obs, oldT, newT) -> {
+            if (newT == null && oldT != null) oldT.setSelected(true);
+            else applyRoomFilter();
+        });
+        lobbyModel.getRooms().addListener((ListChangeListener<RoomInfo>) c -> updateFilterCounts());
+        updateFilterCounts();
+
         if (joinRoomBtn != null) {
             joinRoomBtn.disableProperty().bind(roomsTable.getSelectionModel().selectedItemProperty().isNull());
+            joinRoomBtn.getStyleClass().remove("btn-outline");
+            joinRoomBtn.getStyleClass().add("btn-primary");
         }
+        roomsTable.getSelectionModel().selectedItemProperty().addListener((obs, o, n) ->
+                selectedRoomHint.setText(n == null ? "Chưa chọn phòng nào" : "Đã chọn phòng " + n.getId()));
 
         roomsTable.setRowFactory(tv -> {
-            TableRow<RoomInfo> row = new TableRow<>();
+            TableRow<RoomInfo> row = new TableRow<>() {
+                @Override
+                protected void updateItem(RoomInfo item, boolean empty) {
+                    super.updateItem(item, empty);
+                    getStyleClass().removeAll("room-open", "room-full");
+                    if (!empty && item != null) {
+                        getStyleClass().add(item.isWaiting() ? "room-open" : "room-full");
+                    }
+                }
+            };
+            // Phòng đã đầy / đang đấu: không cho chọn, không cho nhấp đúp
+            row.addEventFilter(MouseEvent.MOUSE_PRESSED, event -> {
+                if (!row.isEmpty() && row.getItem() != null && !row.getItem().isWaiting()) {
+                    event.consume();
+                }
+            });
             row.setOnMouseClicked(event -> {
-                if (event.getClickCount() == 2 && (!row.isEmpty())) {
-                    handleJoinRoom();
+                if (event.getClickCount() == 2 && !row.isEmpty() && row.getItem() != null
+                        && row.getItem().isWaiting()) {
+                    joinRoom(row.getItem());
                 }
             });
             return row;
@@ -121,7 +260,7 @@ public class LobbyController {
             @Override
             protected void updateItem(FriendInfo item, boolean empty) {
                 super.updateItem(item, empty);
-                getStyleClass().remove("row-selected");
+                getStyleClass().removeAll("row-selected", "friend-offline");
                 if (empty || item == null) {
                     setText(null);
                     setGraphic(null);
@@ -129,9 +268,11 @@ public class LobbyController {
                 }
                 boolean checked = checkedFriends.contains(item.username());
                 if (checked) getStyleClass().add("row-selected");
+                if (!item.online()) getStyleClass().add("friend-offline");
 
                 CheckBox cb = new CheckBox();
                 cb.setSelected(checked);
+                cb.setDisable(!item.online());
                 cb.setOnAction(e -> {
                     if (cb.isSelected()) {
                         checkedFriends.clear();
@@ -158,7 +299,11 @@ public class LobbyController {
                 HBox statusBox = new HBox(5, dot, statusLbl);
                 statusBox.setAlignment(Pos.CENTER_RIGHT);
 
-                HBox row = new HBox(10, cb, infoBox, statusBox);
+                Label avatar = new Label(initialOf(item.username()));
+                avatar.getStyleClass().add("avatar-badge-sm");
+                if (!item.online()) avatar.getStyleClass().add("offline");
+
+                HBox row = new HBox(10, cb, avatar, infoBox, statusBox);
                 row.setAlignment(Pos.CENTER_LEFT);
                 setText(null);
                 setGraphic(row);
@@ -354,8 +499,66 @@ public class LobbyController {
             messageLabel.setText("Phòng " + selected.getId() + " hiện đã đầy hoặc đang thi đấu!");
             return;
         }
+        joinRoom(selected);
+    }
+
+    private void joinRoom(RoomInfo room) {
+        if (!room.isWaiting()) {
+            messageLabel.setStyle("-fx-text-fill: #C8283C;");
+            messageLabel.setText("Phòng " + room.getId() + " hiện đã đầy hoặc đang thi đấu!");
+            return;
+        }
         messageLabel.setText("");
-        ClientSession.get().send(new Message("JOIN_ROOM", selected.getId()));
+        ClientSession.get().send(new Message("JOIN_ROOM", room.getId()));
+    }
+
+    private void applyRoomFilter() {
+        if (filteredRooms == null) return;
+        if (filterOpenBtn.isSelected()) filteredRooms.setPredicate(RoomInfo::isWaiting);
+        else if (filterFullBtn.isSelected()) filteredRooms.setPredicate(r -> !r.isWaiting());
+        else filteredRooms.setPredicate(r -> true);
+        roomsEmptyTitle.setText(filterAllBtn.isSelected() ? "Chưa có phòng đấu nào" : "Không có phòng phù hợp");
+    }
+
+    private void updateFilterCounts() {
+        long open = lobbyModel.getRooms().stream().filter(RoomInfo::isWaiting).count();
+        int total = lobbyModel.getRooms().size();
+        filterAllBtn.setText("Tất cả (" + total + ")");
+        filterOpenBtn.setText("Còn chỗ (" + open + ")");
+        filterFullBtn.setText("Đang đấu (" + (total - open) + ")");
+    }
+
+    private static String initialOf(String name) {
+        return (name == null || name.isBlank()) ? "?" : name.substring(0, 1).toUpperCase();
+    }
+
+    /** Thanh tỉ lệ thắng / thua / hòa: độ rộng mỗi đoạn tính theo bề rộng thanh. */
+    private void bindStatsBar(int wins, int losses, int draws) {
+        if (statsBar == null) return;
+        int total = wins + losses + draws;
+        if (total <= 0) return;
+        winBar.prefWidthProperty().bind(statsBar.widthProperty().multiply(wins / (double) total));
+        lossBar.prefWidthProperty().bind(statsBar.widthProperty().multiply(losses / (double) total));
+        drawBar.prefWidthProperty().bind(statsBar.widthProperty().multiply(draws / (double) total));
+    }
+
+    /** Thông báo nổi: chỉ hiện khi có chữ, màu viền theo loại, tự ẩn sau vài giây. */
+    private void setupToast() {
+        toastTimer.setOnFinished(e -> messageLabel.setText(""));
+        messageLabel.textProperty().addListener((obs, oldText, newText) -> {
+            boolean show = newText != null && !newText.isBlank();
+            messageLabel.setVisible(show);
+            messageLabel.setManaged(show);
+            if (!show) {
+                toastTimer.stop();
+                return;
+            }
+            String style = messageLabel.getStyle() == null ? "" : messageLabel.getStyle().toUpperCase();
+            messageLabel.getStyleClass().removeAll("toast-error", "toast-ok", "toast-info");
+            messageLabel.getStyleClass().add(style.contains("#C8283C") ? "toast-error"
+                    : style.contains("#1F7A3E") ? "toast-ok" : "toast-info");
+            toastTimer.playFromStart();
+        });
     }
 
     @FXML

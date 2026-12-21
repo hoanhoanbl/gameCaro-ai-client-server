@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <?import caro.client.view.NotebookGridPane?>
+<?import javafx.geometry.Insets?>
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
 <?import javafx.scene.shape.*?>
@@ -11,7 +12,7 @@
 
     <NotebookGridPane/>
 
-    <VBox spacing="20" style="-fx-padding: 24;">
+    <VBox spacing="20" style="-fx-padding: 24 24 60 24;">
 
         <!-- HEADER CHUNG -->
         <HBox alignment="CENTER_LEFT" spacing="16" styleClass="card, lobby-header">
@@ -38,6 +39,8 @@
                     <Label fx:id="welcomeEmailLabel" text="" style="-fx-font-size: 13px; -fx-text-fill: #5B6377;"/>
                 </HBox>
             </VBox>
+
+            <Label fx:id="avatarLabel" text="?" styleClass="avatar-badge"/>
 
             <Button onAction="#handleLogout" styleClass="btn-danger-outline" text="Đăng xuất">
                 <graphic>
@@ -119,7 +122,7 @@
                             <HBox alignment="CENTER_LEFT">
                                 <VBox HBox.hgrow="ALWAYS" spacing="2">
                                     <Label text="Danh sách phòng online" styleClass="block-title"/>
-                                    <Label text="Nhấp đúp vào phòng trống hoặc tạo phòng mới để chơi" styleClass="caption-text"/>
+                                    <Label text="Bấm &quot;Vào&quot; hoặc nhấp đúp ở phòng còn chỗ để chơi ngay" styleClass="caption-text"/>
                                 </VBox>
                                 <Button text="Làm mới" onAction="#handleRefresh" styleClass="btn-outline" minHeight="38" prefHeight="38">
                                     <graphic>
@@ -129,11 +132,19 @@
                                 </Button>
                             </HBox>
 
+                            <!-- Bộ lọc nhanh theo trạng thái phòng -->
+                            <HBox spacing="8" alignment="CENTER_LEFT">
+                                <ToggleButton fx:id="filterAllBtn" text="Tất cả" selected="true" styleClass="filter-chip"/>
+                                <ToggleButton fx:id="filterOpenBtn" text="Còn chỗ" styleClass="filter-chip"/>
+                                <ToggleButton fx:id="filterFullBtn" text="Đang đấu" styleClass="filter-chip"/>
+                            </HBox>
+
                             <TableView fx:id="roomsTable" VBox.vgrow="ALWAYS" styleClass="notebook-table">
                                 <columns>
-                                    <TableColumn fx:id="roomIdCol" text="MÃ PHÒNG" prefWidth="130"/>
-                                    <TableColumn fx:id="ownerCol" text="CHỦ PHÒNG" prefWidth="250"/>
-                                    <TableColumn fx:id="statusCol" text="TRẠNG THÁI" prefWidth="180"/>
+                                    <TableColumn fx:id="roomIdCol" text="MÃ PHÒNG" prefWidth="110"/>
+                                    <TableColumn fx:id="ownerCol" text="CHỦ PHÒNG" prefWidth="240"/>
+                                    <TableColumn fx:id="statusCol" text="TRẠNG THÁI" prefWidth="190"/>
+                                    <TableColumn fx:id="actionCol" text="" prefWidth="100" sortable="false"/>
                                 </columns>
                                 <placeholder>
                                     <VBox alignment="CENTER" spacing="10">
@@ -152,13 +163,15 @@
                                             <Line startX="50" startY="50" endX="60" endY="60" stroke="#C8283C" strokeWidth="2.5" strokeLineCap="ROUND"/>
                                             <Line startX="60" startY="50" endX="50" endY="60" stroke="#C8283C" strokeWidth="2.5" strokeLineCap="ROUND"/>
                                         </Pane>
-                                        <Label text="Chưa có phòng đấu nào" style="-fx-font-size: 14px; -fx-font-weight: 700; -fx-text-fill: #1E2A47;"/>
+                                        <Label fx:id="roomsEmptyTitle" text="Chưa có phòng đấu nào" style="-fx-font-size: 14px; -fx-font-weight: 700; -fx-text-fill: #1E2A47;"/>
                                         <Label text="Hãy tạo phòng mới để bắt đầu ván đầu tiên" styleClass="caption-text"/>
                                     </VBox>
                                 </placeholder>
                             </TableView>
 
                             <HBox spacing="12" alignment="CENTER_RIGHT">
+                                <Label fx:id="selectedRoomHint" text="Chưa chọn phòng nào" styleClass="caption-text"
+                                       HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
                                 <Button fx:id="joinRoomBtn" text="Vào phòng" onAction="#handleJoinRoom" styleClass="btn-outline">
                                     <graphic>
                                         <SVGPath content="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4 M10 17l5-5-5-5 M15 12H3"
@@ -254,9 +267,16 @@
                         <Label fx:id="onlineCountLabel" text="0 đang online" style="-fx-font-size: 12px; -fx-font-weight: 700; -fx-text-fill: #1F7A3E;"/>
                     </HBox>
 
-                    <ListView fx:id="friendsListView" VBox.vgrow="ALWAYS" styleClass="friend-list"/>
+                    <ListView fx:id="friendsListView" VBox.vgrow="ALWAYS" styleClass="friend-list">
+                        <placeholder>
+                            <VBox alignment="CENTER" spacing="6" styleClass="empty-box">
+                                <Label text="Chưa có bạn bè" style="-fx-font-size: 14px; -fx-font-weight: 700; -fx-text-fill: #1E2A47;"/>
+                                <Label text="Nhập email phía trên để gửi lời mời kết bạn" wrapText="true" textAlignment="CENTER" styleClass="caption-text"/>
+                            </VBox>
+                        </placeholder>
+                    </ListView>
 
-                    <Label text="Tích chọn bạn đang online rồi bấm nút bên dưới để mời vào phòng." wrapText="true" styleClass="caption-text"/>
+                    <Label text="Tích chọn 1 bạn đang online để mời vào phòng." wrapText="true" styleClass="caption-text"/>
 
                     <Button fx:id="inviteSelectedBtn" text="Tạo phòng &amp; mời bạn đã chọn (0)" onAction="#handleInviteFriendFromLobby"
                             maxWidth="Infinity" styleClass="btn-primary" minHeight="48" prefHeight="48"/>
@@ -284,12 +304,20 @@
                             <Label text="Hòa" styleClass="caption-text"/>
                         </VBox>
                     </HBox>
+                    <HBox fx:id="statsBar" styleClass="stats-bar" minHeight="6" prefHeight="6" maxHeight="6">
+                        <Region fx:id="winBar" styleClass="stats-win"/>
+                        <Region fx:id="lossBar" styleClass="stats-loss"/>
+                        <Region fx:id="drawBar" styleClass="stats-draw"/>
+                    </HBox>
                 </VBox>
             </VBox>
         </HBox>
 
-        <!-- Thông báo trạng thái / lỗi -->
-        <Label fx:id="messageLabel" maxWidth="Infinity" alignment="CENTER"
-               style="-fx-font-size: 13px; -fx-font-weight: 600; -fx-text-fill: #C8283C; -fx-min-height: 18px;"/>
     </VBox>
+
+    <!-- Thông báo nổi (toast) trạng thái / lỗi, tự ẩn sau vài giây -->
+    <Label fx:id="messageLabel" styleClass="toast-label" visible="false" managed="false" mouseTransparent="true"
+           wrapText="true" maxWidth="640" StackPane.alignment="BOTTOM_CENTER">
+        <StackPane.margin><Insets bottom="10"/></StackPane.margin>
+    </Label>
 </StackPane>
