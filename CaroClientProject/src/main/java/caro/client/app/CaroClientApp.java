@@ -3,7 +3,7 @@ package caro.client.app;
 import caro.client.net.NetworkClient;
 import caro.client.view.BrandLogo;
 import javafx.application.Application;
-import javafx.scene.control.Alert;
+import caro.client.view.PaperDialog;
 import javafx.stage.Stage;
 
 public class CaroClientApp extends Application {
@@ -16,11 +16,7 @@ public class CaroClientApp extends Application {
         // Mất kết nối ngoài ý muốn (server tắt, rớt mạng) → về màn hình kết nối và báo lý do.
         NetworkClient.get().setOnConnectionLost(reason -> {
             SceneManager.get().show(Screen.CONNECT);
-            Alert alert = new Alert(Alert.AlertType.WARNING, reason);
-            alert.initOwner(stage);
-            alert.setTitle("Mất kết nối");
-            alert.setHeaderText("Đã mất kết nối tới server");
-            alert.show();
+            PaperDialog.notice(stage, PaperDialog.Tone.WARNING, "Mất kết nối", "Đã mất kết nối tới server", reason);
         });
 
         SceneManager.get().show(Screen.CONNECT);

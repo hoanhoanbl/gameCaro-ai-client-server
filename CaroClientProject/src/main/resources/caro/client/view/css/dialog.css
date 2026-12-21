@@ -1,0 +1,118 @@
+/* dialog.css - Popup/hộp thoại kiểu "Vở Ô Ly" (dùng cùng base.css).
+   Cửa sổ popup trong suốt: DialogPane chừa lề 22px để đổ bóng, tấm thẻ giấy vẽ lùi vào trong lề đó. */
+
+.paper-dialog {
+    -tone-bg: #E6ECFC;
+    -tone-fg: -blue;
+    -fx-background-color: -card-bg;
+    -fx-background-insets: 22;
+    -fx-background-radius: 12;
+    -fx-border-color: -ink;
+    -fx-border-width: 1.5;
+    -fx-border-insets: 22;
+    -fx-border-radius: 12;
+    /* Lề thật của khung = border-insets (22) + độ dày viền (~1.2) + padding, ≈ 37 → nội dung rộng ≈ cardWidth - 30,
+       luôn ≥ bề rộng wrap (cardWidth - 36) mà PaperDialog dùng. Phần đầu, nội dung, hàng nút để lề 0. */
+    -fx-padding: 14;
+    -fx-effect: dropshadow(gaussian, rgba(30, 42, 71, 0.38), 22, 0.05, 0, 7);
+}
+
+.paper-dialog.tone-question { -tone-bg: #E6ECFC; -tone-fg: -blue; }
+.paper-dialog.tone-info     { -tone-bg: #E6ECFC; -tone-fg: -blue; }
+.paper-dialog.tone-warning  { -tone-bg: -yellow-hl; -tone-fg: #8A5A00; }
+.paper-dialog.tone-danger   { -tone-bg: #FCE2E5; -tone-fg: -red; }
+.paper-dialog.tone-success  { -tone-bg: #DDF1E3; -tone-fg: -green; }
+.paper-dialog.tone-draw     { -tone-bg: #E9E3CF; -tone-fg: -ink; }
+
+/* Vùng đầu: huy hiệu + tiêu đề + đường nét đứt */
+.paper-dialog > .header-panel {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-border-width: 0;
+    -fx-padding: 0;
+}
+.paper-dialog .dialog-header {
+    -fx-padding: 0;
+    -fx-spacing: 14;
+}
+.paper-dialog .dialog-badge {
+    -fx-background-color: -tone-bg;
+    -fx-background-radius: 24;
+    -fx-border-color: -tone-fg;
+    -fx-border-width: 1.5;
+    -fx-border-radius: 24;
+    -fx-min-width: 46;
+    -fx-pref-width: 46;
+    -fx-max-width: 46;
+    -fx-min-height: 46;
+    -fx-pref-height: 46;
+    -fx-max-height: 46;
+}
+.paper-dialog .dialog-badge-glyph {
+    -fx-text-fill: -tone-fg;
+    -fx-font-size: 22px;
+    -fx-font-weight: 800;
+}
+.paper-dialog .dialog-title {
+    -fx-font-size: 20px;
+    -fx-font-weight: 800;
+    -fx-text-fill: -ink;
+}
+.paper-dialog .dialog-eyebrow {
+    -fx-font-size: 11.5px;
+    -fx-font-weight: 700;
+    -fx-text-fill: -tone-fg;
+}
+.paper-dialog .dialog-divider {
+    -fx-min-height: 1;
+    -fx-pref-height: 1;
+    -fx-max-height: 1;
+    -fx-border-color: transparent transparent -dashed-line transparent;
+    -fx-border-width: 0 0 1 0;
+    -fx-border-style: dashed;
+}
+
+/* Nội dung */
+.paper-dialog > .content {
+    -fx-padding: 0;
+}
+.paper-dialog .dialog-message {
+    -fx-padding: 14 0 20 0;
+    -fx-font-size: 14.5px;
+    -fx-text-fill: -ink;
+    -fx-line-spacing: 2;
+}
+
+/* Hàng nút */
+.paper-dialog > .button-bar > .container {
+    -fx-padding: 0;
+    -fx-spacing: 10;
+}
+.paper-dialog .button-bar .button {
+    -fx-min-width: 96;
+}
+
+/* Nút xác nhận nguy hiểm (tô đỏ) */
+.btn-danger {
+    -fx-background-color: -red;
+    -fx-text-fill: #FFFEFA;
+    -fx-font-size: 14px;
+    -fx-font-weight: 700;
+    -fx-background-radius: 6;
+    -fx-border-color: -red;
+    -fx-border-width: 1;
+    -fx-border-radius: 6;
+    -fx-min-height: 44px;
+    -fx-pref-height: 44px;
+    -fx-padding: 0 18;
+    -fx-cursor: hand;
+}
+.btn-danger:hover   { -fx-background-color: #A91F31; -fx-border-color: #A91F31; }
+.btn-danger:pressed { -fx-background-color: #8C1828; }
+.btn-danger:focused { -fx-effect: dropshadow(gaussian, -red, 0, 1.0, 0, 0); }
+.btn-danger:disabled {
+    -fx-background-color: -disabled-bg;
+    -fx-border-color: -disabled-border;
+    -fx-text-fill: -ink-muted;
+    -fx-opacity: 1.0;
+}

@@ -4,24 +4,20 @@ import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
 import javafx.beans.binding.Bindings;
 import javafx.fxml.FXML;
-import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
-import javafx.scene.control.ButtonBar;
-import javafx.scene.control.ButtonType;
 import javafx.scene.control.Label;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
-import javafx.stage.Modality;
 import javafx.stage.Window;
 import javafx.util.Duration;
 import caro.client.model.GameModel;
 import caro.client.model.LocalGame;
 import caro.client.model.TurnCountdown;
 import caro.client.view.BoardCanvas;
+import caro.client.view.PaperDialog;
 import caro.client.view.ResultDialog;
 import caro.common.model.Symbol;
 
-import java.util.Optional;
 
 /**
  * Màn hình ván hai người trên cùng một máy: click ô → {@link LocalGame#tryMove}; không gửi gì lên server.
@@ -170,19 +166,10 @@ public class LocalGameController {
     @FXML
     private void offerDraw() {
         if (model.isOver()) return;
-        ButtonType accept = new ButtonType("Đồng ý hòa", ButtonBar.ButtonData.OK_DONE);
-        ButtonType decline = new ButtonType("Từ chối", ButtonBar.ButtonData.CANCEL_CLOSE);
-        Alert alert = new Alert(Alert.AlertType.CONFIRMATION,
-                "Một bên đề nghị hòa. Bên còn lại có đồng ý kết thúc ván với kết quả hòa không?", accept, decline);
-        Window owner = window();
-        if (owner != null) {
-            alert.initOwner(owner);
-            alert.initModality(Modality.WINDOW_MODAL);   // không chặn cửa sổ chính
-        }
-        alert.setTitle("Đề nghị hòa");
-        alert.setHeaderText("Cầu hòa");
-        Optional<ButtonType> res = alert.showAndWait();
-        if (res.isPresent() && res.get() == accept) {
+        // Có cửa sổ cha thì chỉ chặn cửa sổ ván này, không chặn cửa sổ chính.
+        if (PaperDialog.confirm(window(), PaperDialog.Tone.QUESTION, "Đề nghị hòa", "Cầu hòa",
+                "Một bên đề nghị hòa. Bên còn lại có đồng ý kết thúc ván với kết quả hòa không?",
+                "Đồng ý hòa", "Từ chối")) {
             stopAutoPlay();
             game.agreeDraw();   // outcome → dừng đồng hồ
         }
@@ -231,17 +218,8 @@ public class LocalGameController {
     /** Hỏi trước khi bỏ ván đang dở (đã có nước và chưa kết thúc); ván trống hoặc đã xong thì không hỏi. */
     private boolean confirmDiscard() {
         if (!game.isInProgress()) return true;
-        Alert alert = new Alert(Alert.AlertType.CONFIRMATION,
-                "Ván đang chơi dở sẽ bị bỏ. Bạn có chắc không?", ButtonType.OK, ButtonType.CANCEL);
-        Window owner = window();
-        if (owner != null) {
-            alert.initOwner(owner);
-            alert.initModality(Modality.WINDOW_MODAL);   // không chặn cửa sổ chính
-        }
-        alert.setTitle("Bỏ ván đang chơi");
-        alert.setHeaderText("Bỏ ván đang chơi?");
-        Optional<ButtonType> res = alert.showAndWait();
-        return res.isPresent() && res.get() == ButtonType.OK;
+        return PaperDialog.confirm(window(), PaperDialog.Tone.DANGER, "Bỏ ván đang chơi", "Bỏ ván đang chơi?",
+                "Ván đang chơi dở sẽ bị bỏ. Bạn có chắc không?", "Bỏ ván", "Ở lại");
     }
 
     private Window window() {

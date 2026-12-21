@@ -36,6 +36,7 @@ public final class SurrenderDialog {
         dialog.setHeaderText(TITLE);
         dialog.setContentText(MESSAGE);
         dialog.getDialogPane().getButtonTypes().setAll(confirm, cancel);
+        PaperDialog.style(dialog, PaperDialog.Tone.DANGER);
         dialog.setResultConverter(bt -> bt == confirm);
         dialog.setOnHidden(e -> onResult.accept(Boolean.TRUE.equals(dialog.getResult())));
         dialog.show();
