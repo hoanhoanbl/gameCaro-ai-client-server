@@ -1,45 +1,47 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<?import javafx.geometry.Insets?>
+<?import caro.client.view.NotebookGridPane?>
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
 
-<VBox xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
-      fx:controller="caro.client.controller.ConnectController"
-      alignment="CENTER" spacing="18"
-      stylesheets="@css/base.css, @css/connect.css"
-      style="-fx-background-color: #f4f6f9; -fx-padding: 30;">
+<StackPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+           fx:controller="caro.client.controller.ConnectController"
+           stylesheets="@css/base.css, @css/entry.css" styleClass="paper-root">
+    <NotebookGridPane/>
+    <ScrollPane fitToWidth="true" fitToHeight="true" hbarPolicy="NEVER" styleClass="entry-scroll">
+        <StackPane styleClass="entry-stage">
+            <HBox maxWidth="880" prefWidth="880" maxHeight="-Infinity" styleClass="entry-shell">
+                <fx:include source="entry-brand.fxml"/>
+                <VBox HBox.hgrow="ALWAYS" minHeight="446" spacing="20" styleClass="entry-panel">
+                    <VBox spacing="5">
+                        <Label text="Kết nối máy chủ" styleClass="entry-title"/>
+                        <Label text="Nhập địa chỉ máy chủ hoặc tìm trong mạng LAN." wrapText="true" styleClass="entry-subtitle"/>
+                    </VBox>
 
-    <VBox alignment="CENTER" spacing="8">
-        <Label text="GAME CỜ CARO ONLINE" style="-fx-font-size: 26px; -fx-font-weight: bold; -fx-text-fill: #1a365d;"/>
-        <Label text="Vui lòng kết nối tới Game Server trước khi đăng nhập" style="-fx-font-size: 14px; -fx-text-fill: #718096;"/>
-    </VBox>
+                    <HBox fx:id="endpointFields" spacing="12">
+                        <VBox spacing="5" HBox.hgrow="ALWAYS">
+                            <Label text="Địa chỉ máy chủ" styleClass="entry-label"/>
+                            <TextField fx:id="hostField" accessibleText="Địa chỉ máy chủ" promptText="Ví dụ: 192.168.1.10"/>
+                        </VBox>
+                        <VBox spacing="5" prefWidth="104">
+                            <Label text="Cổng" styleClass="entry-label"/>
+                            <TextField fx:id="portField" accessibleText="Cổng" promptText="5000" prefColumnCount="5"/>
+                        </VBox>
+                    </HBox>
 
-    <VBox spacing="14" maxWidth="380"
-          style="-fx-background-color: white; -fx-padding: 25; -fx-background-radius: 10; -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.1), 10, 0, 0, 5);">
+                    <VBox spacing="10">
+                        <Label fx:id="statusLabel" wrapText="true" maxWidth="Infinity"
+                               visible="false" managed="false" styleClass="entry-notice"/>
+                        <Button fx:id="connectButton" text="Kết nối" onAction="#handleConnect"
+                                defaultButton="true" maxWidth="Infinity" styleClass="btn-primary"/>
+                    </VBox>
 
-        <VBox spacing="6">
-            <Label text="Địa chỉ Server (Host):" style="-fx-font-weight: bold; -fx-text-fill: #2d3748;"/>
-            <TextField fx:id="hostField" promptText="localhost" text="localhost"
-                       style="-fx-pref-height: 38px; -fx-font-size: 14px;"/>
-        </VBox>
-
-        <VBox spacing="6">
-            <Label text="Cổng (Port):" style="-fx-font-weight: bold; -fx-text-fill: #2d3748;"/>
-            <TextField fx:id="portField" promptText="5000" text="5000"
-                       style="-fx-pref-height: 38px; -fx-font-size: 14px;"/>
-        </VBox>
-
-        <Label fx:id="statusLabel" wrapText="true" alignment="CENTER" maxWidth="Infinity"
-               style="-fx-text-fill: #e53e3e; -fx-font-size: 13px;"/>
-
-        <Button fx:id="connectButton" text="Kết nối Server" onAction="#handleConnect" maxWidth="Infinity"
-                style="-fx-pref-height: 42px; -fx-background-color: #3182ce; -fx-text-fill: white; -fx-font-size: 15px; -fx-font-weight: bold; -fx-cursor: hand; -fx-background-radius: 6;"/>
-
-        <Button fx:id="discoverButton" text="🔍 Tìm server trong LAN (UDP)" onAction="#handleDiscover" maxWidth="Infinity"
-                style="-fx-pref-height: 38px; -fx-background-color: #edf2f7; -fx-text-fill: #2d3748; -fx-font-size: 14px; -fx-font-weight: bold; -fx-cursor: hand; -fx-background-radius: 6;"/>
-
-        <Button text="Màn hình kế tiếp (Bỏ qua)" onAction="#next" maxWidth="Infinity"
-                style="-fx-pref-height: 34px; -fx-background-color: transparent; -fx-text-fill: #718096; -fx-cursor: hand; -fx-underline: true;"/>
-    </VBox>
-
-</VBox>
+                    <VBox spacing="10" styleClass="entry-divider">
+                        <Button fx:id="discoverButton" text="Tìm máy chủ trong LAN" onAction="#handleDiscover"
+                                maxWidth="Infinity" styleClass="btn-outline"/>
+                        <Label text="Dùng localhost khi máy chủ chạy trên máy này." wrapText="true" styleClass="caption-text"/>
+                    </VBox>
+                </VBox>
+            </HBox>
+        </StackPane>
+    </ScrollPane>
+</StackPane>
