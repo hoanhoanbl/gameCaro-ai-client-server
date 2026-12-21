@@ -101,15 +101,15 @@ public class RoomManager implements GameEndListener {
         Room r = findRoomOf(p);
         if (r == null) {
             GameSession session = findSessionOf(p);
-            if (session != null && !session.isFinished()) {
+            if (session != null) {
                 session.handleDisconnect(p);
             }
             return null;
         }
 
         GameSession session = r.getSession();
-        if (session != null && !session.isFinished()) {
-            session.handleDisconnect(p);
+        if (session != null) {
+            session.handleDisconnect(p);   // ván đã kết thúc: chỉ chốt kết quả đang chờ ghi
         }
         removeRoom(r.getId());
         return r;
@@ -161,6 +161,14 @@ public class RoomManager implements GameEndListener {
             }
         }
         return String.join(";", list);
+    }
+
+    /** Chốt mọi kết quả còn chờ ghi lịch sử (server tắt có kiểm soát). */
+    public void commitPendingResults() {
+        for (Room r : rooms.values()) {
+            GameSession s = r.getSession();
+            if (s != null) s.commitDeferred();
+        }
     }
 
     @Override

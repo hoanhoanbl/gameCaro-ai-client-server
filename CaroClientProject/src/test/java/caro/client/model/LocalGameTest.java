@@ -270,4 +270,55 @@ public class LocalGameTest {
         assertFalse(LocalGame.skipMessage("X", 1).contains("thua"));
         assertTrue(LocalGame.skipMessage("X", 2).contains("thua"));
     }
+
+    @Test
+    void undoTakesBackLastMoveOnceAndGivesTurnBack() {
+        play(new int[] {7, 7}, new int[] {7, 8});
+        assertTrue(game.canUndo());
+
+        assertTrue(game.undo());
+        assertEquals(Symbol.EMPTY, model.board.get(7, 8));
+        assertEquals(Symbol.X, model.board.get(7, 7));
+        assertEquals(Symbol.O, model.currentTurn.get());
+        assertEquals(Symbol.O, model.mySymbol.get());
+        assertEquals(1, model.getPlayedMoves());
+
+        assertFalse(game.canUndo());
+        assertFalse(game.undo());                       // mỗi ván một lần
+        assertEquals(1, model.getPlayedMoves());
+        play(new int[] {7, 8});                         // đánh lại ô cũ được
+    }
+
+    @Test
+    void undoNeedsAMoveAndNotAfterGameEnds() {
+        assertFalse(game.canUndo());
+        assertFalse(game.undo());
+
+        play(new int[] {7, 3}, new int[] {0, 0}, new int[] {7, 4}, new int[] {0, 2},
+                new int[] {7, 5}, new int[] {0, 4}, new int[] {7, 6}, new int[] {0, 6}, new int[] {7, 7});
+        assertTrue(model.isOver());
+        assertFalse(game.undo());
+        assertEquals(Symbol.X, model.outcome.get().winner());
+    }
+
+    @Test
+    void undoAlsoRemovesSkipsAfterTheLastMoveAndResetsSkipCounters() {
+        play(new int[] {7, 7});
+        game.skipTurn();                                // O bỏ lượt
+        assertEquals(1, game.consecutiveSkips(Symbol.O));
+
+        assertTrue(game.undo());
+        assertEquals(0, model.getTotalMoves());
+        assertEquals(Symbol.X, model.currentTurn.get());
+        assertEquals(0, game.consecutiveSkips(Symbol.O));
+    }
+
+    @Test
+    void newGameRestoresUndo() {
+        play(new int[] {7, 7});
+        assertTrue(game.undo());
+        game.newGame();
+        play(new int[] {7, 7});
+        assertTrue(game.canUndo());
+    }
 }

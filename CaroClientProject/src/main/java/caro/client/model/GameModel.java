@@ -156,6 +156,52 @@ public class GameModel {
         boardVersion.set(boardVersion.get() + 1);
     }
 
+    /**
+     * Gỡ {@code steps} mục cuối của lịch sử (nước đánh và lượt bỏ qua) theo {@code UNDONE|symbol|steps|next}: dựng
+     * lại bàn từ phần còn lại, trả lượt cho {@code next}, xóa kết quả nếu ván đã kết thúc (thua máy rồi đi lại).
+     *
+     * @throws IllegalArgumentException nếu {@code steps} âm hoặc {@code next} là null/EMPTY
+     */
+    public void applyUndo(int steps, Symbol next) {
+        if (steps < 0) throw new IllegalArgumentException("steps phải >= 0");
+        if (next == null || next == Symbol.EMPTY) throw new IllegalArgumentException("next phải là X hoặc O");
+        int keep = Math.max(0, moveHistory.size() - steps);
+        while (moveHistory.size() > keep) moveHistory.remove(moveHistory.size() - 1);
+        int played = 0;
+        for (MoveRecord m : moveHistory) if (!m.isSkip()) played++;
+        playedMoves.set(played);
+        totalMoves.set(moveHistory.size());
+        showStep(moveHistory.size());   // dựng lại bàn, nước cuối, bước tua, vẽ lại
+        currentTurn.set(next);
+        outcome.set(null);
+        errorMessage.set("");
+    }
+
+    /** true nếu {@code s} đã đánh ít nhất một nước thật trong ván này (điều kiện để xin đi lại). */
+    public boolean hasMoveBy(Symbol s) {
+        for (MoveRecord m : moveHistory) if (!m.isSkip() && m.symbol() == s) return true;
+        return false;
+    }
+
+    /**
+     * Số mục cuối của lịch sử tính từ nước đánh thật gần nhất (gồm các lượt bỏ qua sau nó), 0 nếu chưa có nước nào.
+     * Ván cùng một máy dùng để đi lại nước vừa đánh.
+     */
+    public int stepsSinceLastMove() {
+        for (int i = moveHistory.size() - 1; i >= 0; i--) {
+            if (!moveHistory.get(i).isSkip()) return moveHistory.size() - i;
+        }
+        return 0;
+    }
+
+    /** Bên đã đánh nước thật gần nhất, null nếu chưa có nước nào. */
+    public Symbol lastMover() {
+        for (int i = moveHistory.size() - 1; i >= 0; i--) {
+            if (!moveHistory.get(i).isSkip()) return moveHistory.get(i).symbol();
+        }
+        return null;
+    }
+
     private void clearBoard() {
         for (int r = 0; r < Board.SIZE; r++) {
             for (int c = 0; c < Board.SIZE; c++) board.place(r, c, Symbol.EMPTY);

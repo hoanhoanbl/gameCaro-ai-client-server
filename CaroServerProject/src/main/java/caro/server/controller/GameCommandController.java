@@ -27,7 +27,8 @@ import java.util.Set;
 public class GameCommandController implements CommandController {
     private static final Set<Command> COMMANDS =
             EnumSet.of(Command.MOVE, Command.SURRENDER, Command.PLAY_BOT, Command.REMATCH, Command.BACK_TO_LOBBY,
-                    Command.CHAT, Command.DRAW_OFFER, Command.DRAW_ACCEPT, Command.DRAW_DECLINE);
+                    Command.CHAT, Command.DRAW_OFFER, Command.DRAW_ACCEPT, Command.DRAW_DECLINE,
+                    Command.UNDO_REQUEST, Command.UNDO_ACCEPT, Command.UNDO_DECLINE);
     private static final int MIN_LEVEL = 1;
     private static final int MAX_LEVEL = 3;
 
@@ -58,6 +59,7 @@ public class GameCommandController implements CommandController {
             case BACK_TO_LOBBY -> backToLobby(from, msg);
             case CHAT -> chat(from, msg);
             case DRAW_OFFER, DRAW_ACCEPT, DRAW_DECLINE -> draw(from, msg);
+            case UNDO_REQUEST, UNDO_ACCEPT, UNDO_DECLINE -> undo(from, msg);
             default -> from.send(ErrorMessages.error("BAD_MESSAGE", "Lệnh chưa được hỗ trợ: " + msg.command()));
         }
     }
@@ -96,6 +98,30 @@ public class GameCommandController implements CommandController {
             case DRAW_ACCEPT -> session.handleDrawAccept(from);
             default -> session.handleDrawDecline(from);
         }
+    }
+
+    /**
+     * {@code UNDO_REQUEST}, {@code UNDO_ACCEPT}, {@code UNDO_DECLINE} (không tham số): đi lại. Luật nằm trong
+     * {@link GameSession}; đi lại sau khi thua máy mở lại ván nên phòng phải về {@code PLAYING}.
+     */
+    private void undo(RemotePlayer from, Message msg) {
+        if (msg.argCount() != 0) {
+            from.send(ErrorMessages.error("BAD_MESSAGE", msg.command() + " không có tham số"));
+            return;
+        }
+        Room room = rooms.findRoomOf(from);
+        GameSession session = room != null ? room.getSession() : null;
+        if (session == null) {
+            from.send(ErrorMessages.error("NO_GAME", "Bạn không ở trong ván nào"));
+            return;
+        }
+        boolean wasFinished = session.isFinished();
+        switch (Command.valueOf(msg.command())) {
+            case UNDO_REQUEST -> session.handleUndoRequest(from);
+            case UNDO_ACCEPT -> session.handleUndoAccept(from);
+            default -> session.handleUndoDecline(from);
+        }
+        if (wasFinished && !session.isFinished()) room.setStatus(Room.Status.PLAYING);
     }
 
     /** {@code SURRENDER}. */
@@ -187,6 +213,7 @@ public class GameCommandController implements CommandController {
             from.send(ErrorMessages.error("IN_GAME", "Ván chưa kết thúc"));
             return;
         }
+        session.commitDeferred();   // thua máy còn quyền đi lại: rời ván là lúc chốt kết quả
         rooms.removeRoom(room.getId());
         if (!room.isVsBot()) {
             Player other = from.equals(room.getPlayerX()) ? room.getPlayerO() : room.getPlayerX();

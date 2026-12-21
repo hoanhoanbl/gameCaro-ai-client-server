@@ -23,6 +23,7 @@ public class LocalGame {
     private final GameModel model;
     private Symbol firstPlayer = Symbol.X;
     private int skipsX, skipsO;   // số lần bỏ lượt liên tiếp của mỗi bên
+    private boolean undoUsed;     // ván này đã đi lại (một lần mỗi ván)
 
     public LocalGame(GameModel model) {
         this.model = model;
@@ -36,6 +37,7 @@ public class LocalGame {
     /** Bàn trống, người đi trước hiện tại cầm lượt. */
     public void newGame() {
         skipsX = skipsO = 0;
+        undoUsed = false;
         model.start(firstPlayer, "", firstPlayer);
     }
 
@@ -113,6 +115,27 @@ public class LocalGame {
         model.applySkip(turn, next);
         model.mySymbol.set(next);
         model.errorMessage.set(skipMessage(turn.name(), consecutive));
+        return true;
+    }
+
+    /** Còn đi lại được không: ván đang diễn ra, chưa đi lại và đã có ít nhất một nước. */
+    public boolean canUndo() {
+        return !model.isOver() && !undoUsed && model.getPlayedMoves() > 0;
+    }
+
+    /**
+     * Đi lại ngay, không cần xin phép: thu hồi nước đánh gần nhất (cùng các lượt bỏ qua sau nó) và trả lượt cho bên
+     * đã đánh nước đó. Hai người ngồi chung máy nên không phân biệt ai bấm; một lần mỗi ván.
+     *
+     * @return false nếu không đi lại được (ván đã kết thúc, đã đi lại, hoặc chưa có nước nào)
+     */
+    public boolean undo() {
+        if (!canUndo()) return false;
+        Symbol mover = model.lastMover();
+        model.applyUndo(model.stepsSinceLastMove(), mover);
+        model.mySymbol.set(mover);
+        skipsX = skipsO = 0;
+        undoUsed = true;
         return true;
     }
 

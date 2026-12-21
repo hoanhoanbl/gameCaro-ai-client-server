@@ -84,6 +84,8 @@
             <VBox spacing="10">
                 <Button fx:id="newGameButton" text="Ván mới" onAction="#newGame" maxWidth="Infinity"
                         styleClass="btn-primary" minHeight="46" prefHeight="46"/>
+                <Button fx:id="undoButton" text="Đi lại" onAction="#undo" maxWidth="Infinity"
+                        styleClass="btn-outline" minHeight="46" prefHeight="46"/>
                 <Button fx:id="drawButton" text="Cầu hòa" onAction="#offerDraw" maxWidth="Infinity"
                         styleClass="btn-outline" minHeight="46" prefHeight="46"/>
                 <Button fx:id="swapButton" text="Đổi người đi trước" onAction="#swapFirstPlayer" maxWidth="Infinity"

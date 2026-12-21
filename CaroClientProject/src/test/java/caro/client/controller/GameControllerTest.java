@@ -80,4 +80,39 @@ public class GameControllerTest {
         m.start(Symbol.O, "Bình", Symbol.X);   // ván mới sau chơi lại
         assertTrue(GameController.canSurrender(m, false));
     }
+
+    @Test
+    void canUndoWhileRunningOnlyAfterOwnMove() {
+        GameModel m = new GameModel();
+        m.start(Symbol.X, "Bình", Symbol.X);
+        assertFalse(GameController.canUndo(m, false, false, false));   // chưa đánh nước nào
+        m.applyMove(Symbol.X, 7, 7, Symbol.O);
+        assertTrue(GameController.canUndo(m, false, false, false));
+        assertFalse(GameController.canUndo(m, false, true, false));    // đã dùng quyền
+        assertFalse(GameController.canUndo(m, false, false, true));    // đang chờ đối thủ trả lời
+    }
+
+    @Test
+    void canUndoAfterGameOnlyWhenRobotWonByFive() {
+        GameModel m = new GameModel();
+        m.start(Symbol.X, "BOT", Symbol.X);
+        m.applyMove(Symbol.X, 7, 7, Symbol.O);
+        m.finish(Symbol.O, EndReason.FIVE, List.of());
+        assertTrue(GameController.canUndo(m, true, false, false));
+        assertFalse(GameController.canUndo(m, false, false, false));   // ván LAN: không đi lại sau khi kết thúc
+        assertFalse(GameController.canUndo(m, true, true, false));
+
+        m.start(Symbol.X, "BOT", Symbol.X);
+        m.applyMove(Symbol.X, 7, 7, Symbol.O);
+        m.finish(Symbol.O, EndReason.SURRENDER, List.of());            // đầu hàng
+        assertFalse(GameController.canUndo(m, true, false, false));
+        m.start(Symbol.X, "BOT", Symbol.X);
+        m.applyMove(Symbol.X, 7, 7, Symbol.O);
+        m.finish(Symbol.X, EndReason.FIVE, List.of());                 // mình thắng
+        assertFalse(GameController.canUndo(m, true, false, false));
+        m.start(Symbol.X, "BOT", Symbol.X);
+        m.applyMove(Symbol.X, 7, 7, Symbol.O);
+        m.finish(null, EndReason.FULL, List.of());                     // hòa
+        assertFalse(GameController.canUndo(m, true, false, false));
+    }
 }
