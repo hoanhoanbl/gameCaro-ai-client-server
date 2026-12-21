@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import caro.client.view.BrandLogo?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.shape.SVGPath?>
+
+<VBox xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+      minWidth="300" prefWidth="336" spacing="8" styleClass="entry-brand">
+    <HBox alignment="CENTER_LEFT" spacing="14">
+        <BrandLogo size="52"/>
+        <Label text="Cờ Caro" styleClass="brand-title"/>
+    </HBox>
+    <Label text="Chơi cùng bạn bè qua mạng LAN hoặc luyện tập với máy."
+           wrapText="true" styleClass="brand-caption"/>
+    <StackPane VBox.vgrow="ALWAYS" minHeight="260" mouseTransparent="true">
+        <Pane minWidth="240" prefWidth="240" maxWidth="240"
+              minHeight="240" prefHeight="240" maxHeight="240">
+            <SVGPath styleClass="brand-grid" content="M0 0H240V240H0Z M40 0V240 M80 0V240 M120 0V240 M160 0V240 M200 0V240 M0 40H240 M0 80H240 M0 120H240 M0 160H240 M0 200H240"/>
+            <SVGPath styleClass="brand-trail" content="M20 20L180 180"/>
+            <SVGPath styleClass="brand-x" content="M9 9l22 22 M31 9L9 31 M49 49l22 22 M71 49L49 71 M89 89l22 22 M111 89L89 111 M129 129l22 22 M151 129l-22 22 M169 169l22 22 M191 169l-22 22"/>
+            <SVGPath styleClass="brand-o" content="M193 60a13 13 0 1 1-26 0a13 13 0 1 1 26 0 M153 100a13 13 0 1 1-26 0a13 13 0 1 1 26 0 M113 140a13 13 0 1 1-26 0a13 13 0 1 1 26 0 M113 180a13 13 0 1 1-26 0a13 13 0 1 1 26 0"/>
+        </Pane>
+    </StackPane>
+</VBox>

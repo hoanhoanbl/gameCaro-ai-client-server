@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import caro.client.view.NotebookGridPane?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<StackPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+           fx:controller="caro.client.controller.LoginController"
+           stylesheets="@css/base.css, @css/entry.css" styleClass="paper-root">
+    <fx:define>
+        <ToggleGroup fx:id="modeTabs"/>
+        <ToggleGroup fx:id="difficultyLevels"/>
+    </fx:define>
+    <NotebookGridPane/>
+    <ScrollPane fitToWidth="true" fitToHeight="true" hbarPolicy="NEVER" styleClass="entry-scroll">
+        <StackPane styleClass="entry-stage">
+            <HBox maxWidth="880" prefWidth="880" maxHeight="-Infinity" styleClass="entry-shell">
+                <fx:include source="entry-brand.fxml"/>
+                <VBox HBox.hgrow="ALWAYS" spacing="14" styleClass="entry-panel">
+                    <VBox spacing="4">
+                        <Label fx:id="formTitle" styleClass="entry-title"/>
+                        <Label fx:id="formSubtitle" wrapText="true" styleClass="entry-subtitle"/>
+                    </VBox>
+
+                    <HBox fx:id="tabBar" spacing="4" styleClass="entry-tabs">
+                        <ToggleButton fx:id="loginTabBtn" text="Đăng nhập" onAction="#showLoginView" toggleGroup="$modeTabs"
+                                      maxWidth="Infinity" HBox.hgrow="ALWAYS" prefWidth="180" styleClass="entry-tab"/>
+                        <ToggleButton fx:id="registerTabBtn" text="Đăng ký" onAction="#showRegisterView" toggleGroup="$modeTabs"
+                                      maxWidth="Infinity" HBox.hgrow="ALWAYS" prefWidth="180" styleClass="entry-tab"/>
+                    </HBox>
+
+                    <VBox fx:id="formFields" spacing="10">
+                        <VBox spacing="4">
+                            <Label text="Tên đăng nhập" styleClass="entry-label"/>
+                            <TextField fx:id="usernameField" promptText="Nhập tên đăng nhập" accessibleText="Tên đăng nhập"/>
+                            <Label fx:id="usernameHint" text="3–16 ký tự, dùng chữ không dấu, số hoặc dấu gạch dưới (_)."
+                                   wrapText="true" visible="false" managed="false" styleClass="caption-text"/>
+                        </VBox>
+
+                        <VBox spacing="4">
+                            <Label text="Mật khẩu" styleClass="entry-label"/>
+                            <StackPane>
+                                <PasswordField fx:id="passwordField" promptText="Nhập mật khẩu" accessibleText="Mật khẩu" styleClass="entry-password"/>
+                                <TextField fx:id="visiblePasswordField" promptText="Nhập mật khẩu" accessibleText="Mật khẩu"
+                                           visible="false" managed="false" styleClass="entry-password"/>
+                                <ToggleButton fx:id="showPasswordBtn" styleClass="entry-reveal" StackPane.alignment="CENTER_RIGHT">
+                                    <StackPane.margin><Insets right="4"/></StackPane.margin>
+                                </ToggleButton>
+                            </StackPane>
+                            <Label fx:id="passwordHint" text="6–32 ký tự, không dùng dấu gạch đứng (|)."
+                                   wrapText="true" visible="false" managed="false" styleClass="caption-text"/>
+                        </VBox>
+
+                        <VBox fx:id="confirmPasswordBox" spacing="4" visible="false" managed="false">
+                            <Label text="Xác nhận mật khẩu" styleClass="entry-label"/>
+                            <StackPane>
+                                <PasswordField fx:id="confirmPasswordField" promptText="Nhập lại mật khẩu"
+                                               accessibleText="Xác nhận mật khẩu" styleClass="entry-password"/>
+                                <TextField fx:id="visibleConfirmPasswordField" promptText="Nhập lại mật khẩu"
+                                           accessibleText="Xác nhận mật khẩu" visible="false" managed="false" styleClass="entry-password"/>
+                                <ToggleButton fx:id="showConfirmPasswordBtn" styleClass="entry-reveal" StackPane.alignment="CENTER_RIGHT">
+                                    <StackPane.margin><Insets right="4"/></StackPane.margin>
+                                </ToggleButton>
+                            </StackPane>
+                        </VBox>
+
+                        <VBox fx:id="emailBox" spacing="4" visible="false" managed="false">
+                            <Label text="Email (không bắt buộc)" styleClass="entry-label"/>
+                            <TextField fx:id="emailField" promptText="ten@example.com" accessibleText="Email, không bắt buộc"/>
+                        </VBox>
+                    </VBox>
+
+                    <VBox spacing="8">
+                        <Label fx:id="messageLabel" wrapText="true" maxWidth="Infinity"
+                               visible="false" managed="false" styleClass="entry-notice"/>
+                        <Button fx:id="actionBtn" onAction="#handleAction" defaultButton="true"
+                                maxWidth="Infinity" styleClass="btn-primary"/>
+                    </VBox>
+
+                    <VBox fx:id="guestBox" spacing="10" styleClass="entry-divider">
+                        <VBox spacing="4">
+                            <Label text="Chơi với máy dưới tên khách" styleClass="entry-label"/>
+                            <Label text="Chọn độ khó để bắt đầu. Ván khách không lưu kết quả."
+                                   wrapText="true" styleClass="caption-text"/>
+                        </VBox>
+                        <HBox spacing="8" accessibleText="Độ khó khi chơi với máy">
+                            <RadioButton fx:id="easyDifficulty" text="Dễ" userData="1" selected="true" toggleGroup="$difficultyLevels"
+                                         prefWidth="140" minWidth="0" maxWidth="Infinity" HBox.hgrow="ALWAYS" styleClass="entry-difficulty"/>
+                            <RadioButton fx:id="mediumDifficulty" text="Trung bình" userData="2" toggleGroup="$difficultyLevels"
+                                         prefWidth="140" minWidth="0" maxWidth="Infinity" HBox.hgrow="ALWAYS" styleClass="entry-difficulty"/>
+                            <RadioButton fx:id="hardDifficulty" text="Khó" userData="3" toggleGroup="$difficultyLevels"
+                                         prefWidth="140" minWidth="0" maxWidth="Infinity" HBox.hgrow="ALWAYS" styleClass="entry-difficulty"/>
+                        </HBox>
+                        <Label fx:id="difficultyDescription" wrapText="true" minHeight="34" styleClass="entry-difficulty-description"/>
+                        <Button fx:id="playBotBtn" text="Chơi với máy" onAction="#handlePlayWithBot" maxWidth="Infinity" styleClass="btn-outline"/>
+                    </VBox>
+
+                    <HBox spacing="8" alignment="CENTER_LEFT">
+                        <Label fx:id="endpointLabel" maxWidth="Infinity" HBox.hgrow="ALWAYS" styleClass="caption-text"/>
+                        <Button fx:id="changeServerBtn" text="Đổi máy chủ" onAction="#backToConnect" styleClass="entry-link"/>
+                    </HBox>
+                </VBox>
+            </HBox>
+        </StackPane>
+    </ScrollPane>
+</StackPane>

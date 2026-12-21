@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import caro.client.view.NotebookGridPane?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<StackPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+           fx:controller="caro.client.controller.ConnectController"
+           stylesheets="@css/base.css, @css/entry.css" styleClass="paper-root">
+    <NotebookGridPane/>
+    <ScrollPane fitToWidth="true" fitToHeight="true" hbarPolicy="NEVER" styleClass="entry-scroll">
+        <StackPane styleClass="entry-stage">
+            <HBox maxWidth="880" prefWidth="880" maxHeight="-Infinity" styleClass="entry-shell">
+                <fx:include source="entry-brand.fxml"/>
+                <VBox HBox.hgrow="ALWAYS" minHeight="446" spacing="20" styleClass="entry-panel">
+                    <VBox spacing="5">
+                        <Label text="Kết nối máy chủ" styleClass="entry-title"/>
+                        <Label text="Nhập địa chỉ máy chủ hoặc tìm trong mạng LAN." wrapText="true" styleClass="entry-subtitle"/>
+                    </VBox>
+
+                    <HBox fx:id="endpointFields" spacing="12">
+                        <VBox spacing="5" HBox.hgrow="ALWAYS">
+                            <Label text="Địa chỉ máy chủ" styleClass="entry-label"/>
+                            <TextField fx:id="hostField" accessibleText="Địa chỉ máy chủ" promptText="Ví dụ: 192.168.1.10"/>
+                        </VBox>
+                        <VBox spacing="5" prefWidth="104">
+                            <Label text="Cổng" styleClass="entry-label"/>
+                            <TextField fx:id="portField" accessibleText="Cổng" promptText="5000" prefColumnCount="5"/>
+                        </VBox>
+                    </HBox>
+
+                    <VBox spacing="10">
+                        <Label fx:id="statusLabel" wrapText="true" maxWidth="Infinity"
+                               visible="false" managed="false" styleClass="entry-notice"/>
+                        <Button fx:id="connectButton" text="Kết nối" onAction="#handleConnect"
+                                defaultButton="true" maxWidth="Infinity" styleClass="btn-primary"/>
+                    </VBox>
+
+                    <VBox spacing="10" styleClass="entry-divider">
+                        <Button fx:id="discoverButton" text="Tìm máy chủ trong LAN" onAction="#handleDiscover"
+                                maxWidth="Infinity" styleClass="btn-outline"/>
+                        <Label text="Dùng localhost khi máy chủ chạy trên máy này." wrapText="true" styleClass="caption-text"/>
+                    </VBox>
+                </VBox>
+            </HBox>
+        </StackPane>
+    </ScrollPane>
+</StackPane>

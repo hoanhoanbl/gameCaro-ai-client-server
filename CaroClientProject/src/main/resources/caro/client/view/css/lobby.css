@@ -1,0 +1,404 @@
+/* lobby.css - Giao diện Sảnh chờ "Vở Ô Ly" */
+.lobby-header {
+    -fx-padding: 16 22;
+}
+
+.mode-card {
+    -fx-padding: 18 20;
+}
+
+/* Tab gạch chân */
+.tab-active, .tab-inactive {
+    -fx-background-color: transparent;
+    -fx-background-radius: 0;
+    -fx-border-width: 0 0 3 0;
+    -fx-border-radius: 0;
+    -fx-font-size: 14px;
+    -fx-min-height: 40px;
+    -fx-pref-height: 40px;
+    -fx-padding: 0 8;
+    -fx-cursor: hand;
+}
+.tab-active {
+    -fx-text-fill: -blue;
+    -fx-font-weight: 800;
+    -fx-border-color: transparent transparent -blue transparent;
+}
+.tab-inactive {
+    -fx-text-fill: -ink-muted;
+    -fx-font-weight: 700;
+    -fx-border-color: transparent;
+}
+.tab-inactive:hover {
+    -fx-text-fill: -ink;
+    -fx-border-color: transparent transparent -dashed-line transparent;
+}
+
+.tab-content-card {
+    -fx-background-color: -card-bg;
+    -fx-border-color: -ink;
+    -fx-border-width: 1;
+    -fx-border-radius: 6;
+    -fx-background-radius: 6;
+    -fx-padding: 20;
+}
+
+/* ComboBox mức độ */
+.combo-box {
+    -fx-background-color: -card-bg;
+    -fx-border-color: -ink;
+    -fx-border-width: 1;
+    -fx-border-radius: 6;
+    -fx-background-radius: 6;
+    -fx-min-height: 40px;
+    -fx-pref-height: 40px;
+}
+.combo-box .list-cell {
+    -fx-font-size: 13.5px;
+    -fx-text-fill: -ink;
+    -fx-font-weight: 600;
+}
+
+/* Bảng phòng & lịch sử */
+.notebook-table {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-table-cell-border-color: transparent;
+}
+.notebook-table .column-header-background {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent transparent -ink transparent;
+    -fx-border-width: 0 0 1 0;
+}
+.notebook-table .column-header {
+    -fx-background-color: transparent;
+    -fx-size: 34px;
+}
+.notebook-table .column-header .label {
+    -fx-text-fill: -ink-muted;
+    -fx-font-size: 11.5px;
+    -fx-font-weight: 700;
+    -fx-alignment: CENTER_LEFT;
+}
+.notebook-table .table-row-cell {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent transparent -dashed-line transparent;
+    -fx-border-style: segments(4, 3);
+    -fx-border-width: 0 0 1 0;
+    -fx-cell-size: 54px;
+}
+.notebook-table .table-row-cell:empty {
+    -fx-border-width: 0;
+}
+.notebook-table .table-row-cell:selected,
+.notebook-table .table-row-cell.row-selected {
+    -fx-background-color: -yellow-hl;
+}
+.notebook-table .table-cell {
+    -fx-text-fill: -ink;
+    -fx-font-size: 13.5px;
+    -fx-alignment: CENTER_LEFT;
+}
+
+/* Danh sách bạn bè */
+.friend-list {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+}
+.friend-list .list-cell {
+    -fx-background-color: transparent;
+    -fx-padding: 8 6;
+    -fx-border-color: transparent transparent -dashed-line transparent;
+    -fx-border-style: segments(4, 3);
+    -fx-border-width: 0 0 1 0;
+}
+.friend-list .list-cell:empty {
+    -fx-border-width: 0;
+}
+.friend-list .list-cell:selected,
+.friend-list .list-cell:filled:hover {
+    -fx-background-color: #F6F2E6;
+    -fx-background-radius: 6;
+}
+
+/* Bảng điểm thống kê */
+.score-board {
+    -fx-padding: 14 18;
+}
+.score-value-win {
+    -fx-font-size: 24px;
+    -fx-font-weight: 800;
+    -fx-text-fill: -green;
+}
+.score-value-loss {
+    -fx-font-size: 24px;
+    -fx-font-weight: 800;
+    -fx-text-fill: -red;
+}
+.score-value-draw {
+    -fx-font-size: 24px;
+    -fx-font-weight: 800;
+    -fx-text-fill: -ink-muted;
+}
+.score-divider {
+    -fx-background-color: -ink;
+    -fx-min-width: 1px;
+    -fx-pref-width: 1px;
+    -fx-max-width: 1px;
+}
+
+/* Avatar tròn chữ cái đầu */
+.avatar-badge {
+    -fx-background-color: -blue;
+    -fx-background-radius: 20;
+    -fx-text-fill: #FFFEFA;
+    -fx-font-weight: 800;
+    -fx-font-size: 15px;
+    -fx-alignment: CENTER;
+    -fx-min-width: 40px; -fx-pref-width: 40px; -fx-max-width: 40px;
+    -fx-min-height: 40px; -fx-pref-height: 40px; -fx-max-height: 40px;
+}
+.avatar-badge-sm {
+    -fx-background-color: -blue;
+    -fx-background-radius: 16;
+    -fx-text-fill: #FFFEFA;
+    -fx-font-weight: 800;
+    -fx-font-size: 12.5px;
+    -fx-alignment: CENTER;
+    -fx-min-width: 30px; -fx-pref-width: 30px; -fx-max-width: 30px;
+    -fx-min-height: 30px; -fx-pref-height: 30px; -fx-max-height: 30px;
+}
+.avatar-badge-sm.offline { -fx-background-color: #B9B39C; }
+
+
+/* Phòng: pill trạng thái, hàng mờ khi đã đầy */
+.room-id-text {
+    -fx-font-family: "Consolas", monospace;
+    -fx-font-weight: 800;
+    -fx-font-size: 14px;
+}
+.status-pill {
+    -fx-background-radius: 14;
+    -fx-padding: 4 12;
+    -fx-font-size: 12.5px;
+    -fx-font-weight: 700;
+    -fx-content-display: LEFT;
+    -fx-graphic-text-gap: 7;
+}
+.status-pill-open {
+    -fx-background-color: #DDF3E4;
+    -fx-text-fill: -green;
+}
+.status-pill-full {
+    -fx-background-color: #ECE8DA;
+    -fx-text-fill: #8A8672;
+}
+.room-lock-text {
+    -fx-text-fill: #A39E88;
+    -fx-font-size: 12.5px;
+    -fx-font-weight: 700;
+}
+.btn-join-sm {
+    -fx-background-color: -blue;
+    -fx-background-radius: 6;
+    -fx-text-fill: #FFFEFA;
+    -fx-font-size: 12.5px;
+    -fx-font-weight: 800;
+    -fx-min-height: 30px; -fx-pref-height: 30px;
+    -fx-padding: 0 16;
+    -fx-cursor: hand;
+}
+.btn-join-sm:hover { -fx-background-color: -blue-hover; }
+
+.notebook-table .table-row-cell.room-open { -fx-cursor: hand; }
+.notebook-table .table-row-cell.room-open:hover { -fx-background-color: #EAF6EC; }
+.notebook-table .table-row-cell.room-open:selected { -fx-background-color: #DCE6FB; }
+.notebook-table .table-row-cell.room-full { -fx-opacity: 0.6; }
+.notebook-table .table-row-cell.room-full .table-cell { -fx-text-fill: #8A8672; }
+.notebook-table .table-row-cell:selected .table-cell { -fx-text-fill: -ink; }
+
+/* Trạng thái trống của danh sách */
+
+.friend-list .list-cell.friend-offline .friend-name { -fx-text-fill: -ink-muted; }
+
+/* Thanh tỉ lệ thắng / thua / hòa */
+.stats-bar {
+    -fx-background-color: #ECE8DA;
+    -fx-background-radius: 3;
+}
+.stats-win  { -fx-background-color: -green; -fx-background-radius: 3 0 0 3; }
+.stats-loss { -fx-background-color: -red; }
+.stats-draw { -fx-background-color: #94A3B8; -fx-background-radius: 0 3 3 0; }
+
+/* Toast thông báo nổi */
+.toast-label {
+    -fx-background-color: -card-bg;
+    -fx-background-radius: 8;
+    -fx-border-color: -dashed-line -dashed-line -dashed-line -ink;
+    -fx-border-width: 1 1 1 5;
+    -fx-border-radius: 8;
+    -fx-padding: 11 18;
+    -fx-font-size: 13.5px;
+    -fx-font-weight: 600;
+    -fx-text-fill: -ink;
+    -fx-effect: dropshadow(gaussian, rgba(30,42,71,0.22), 14, 0.1, 0, 4);
+}
+.toast-error { -fx-border-color: -dashed-line -dashed-line -dashed-line -red; }
+.toast-ok    { -fx-border-color: -dashed-line -dashed-line -dashed-line -green; }
+.toast-info  { -fx-border-color: -dashed-line -dashed-line -dashed-line -blue; }
+
+/* ===== Bố cục sảnh chờ mới: mọi nút/ô nhập cao 40px ===== */
+.lobby-root .btn-primary,
+.lobby-root .btn-outline,
+.lobby-root .btn-danger-outline,
+.lobby-root .text-field {
+    -fx-min-height: 40px;
+    -fx-pref-height: 40px;
+}
+.lobby-root .btn-primary { -fx-graphic-text-gap: 8; }
+
+/* Header: khối người dùng */
+.lobby-header .page-title { -fx-font-size: 24px; }
+.user-chip {
+    -fx-background-color: #FBF8EE;
+    -fx-border-color: -disabled-border;
+    -fx-border-width: 1;
+    -fx-border-radius: 30;
+    -fx-background-radius: 30;
+    -fx-padding: 6 6 6 16;
+}
+.user-name {
+    -fx-font-size: 14.5px;
+    -fx-font-weight: 800;
+    -fx-text-fill: -ink;
+}
+.btn-icon-danger { -fx-border-color: -red; }
+.btn-icon-danger:hover { -fx-background-color: -red-hover; }
+
+/* Icon của card chế độ chơi */
+.mode-icon {
+    -fx-background-radius: 8;
+    -fx-min-width: 40px; -fx-pref-width: 40px; -fx-max-width: 40px;
+    -fx-min-height: 40px; -fx-pref-height: 40px; -fx-max-height: 40px;
+}
+.mode-icon-friend { -fx-background-color: #E6ECFC; }
+.mode-icon-bot { -fx-background-color: #F2EBD6; }
+
+/* Số phòng cạnh tên tab */
+.tab-count {
+    -fx-background-color: #E6ECFC;
+    -fx-background-radius: 10;
+    -fx-text-fill: -blue;
+    -fx-font-size: 11.5px;
+    -fx-font-weight: 800;
+    -fx-padding: 1 7;
+}
+.tab-inactive .tab-count {
+    -fx-background-color: -tab-inactive;
+    -fx-text-fill: -ink-muted;
+}
+
+.filter-check {
+    -fx-font-size: 13px;
+    -fx-font-weight: 600;
+    -fx-text-fill: -ink-muted;
+    -fx-cursor: hand;
+}
+
+.empty-title {
+    -fx-font-size: 14px;
+    -fx-font-weight: 700;
+    -fx-text-fill: -ink;
+}
+.empty-dashed {
+    -fx-border-color: -dashed-line;
+    -fx-border-style: segments(4, 3);
+    -fx-border-width: 1;
+    -fx-border-radius: 6;
+    -fx-padding: 14 10;
+}
+.empty-box {
+    -fx-border-color: -dashed-line;
+    -fx-border-style: segments(4, 3);
+    -fx-border-width: 1;
+    -fx-border-radius: 6;
+    -fx-padding: 16 12;
+}
+
+/* Bạn bè */
+.friends-card { -fx-padding: 18; }
+.online-badge {
+    -fx-background-color: #DDF3E4;
+    -fx-background-radius: 12;
+    -fx-text-fill: -green;
+    -fx-font-size: 12px;
+    -fx-font-weight: 700;
+    -fx-padding: 3 10;
+}
+.online-badge.online-badge-none {
+    -fx-background-color: #ECE8DA;
+    -fx-text-fill: -ink-muted;
+}
+.pending-box {
+    -fx-background-color: -yellow-hl;
+    -fx-border-color: -ink;
+    -fx-border-width: 1;
+    -fx-border-radius: 6;
+    -fx-background-radius: 6;
+    -fx-padding: 10 12;
+}
+.friend-name {
+    -fx-font-size: 13.5px;
+    -fx-font-weight: 800;
+    -fx-text-fill: -ink;
+}
+.friend-email {
+    -fx-font-size: 11.5px;
+    -fx-text-fill: -ink-muted;
+    -fx-text-overrun: ellipsis;
+}
+.friend-status-off {
+    -fx-font-size: 12px;
+    -fx-text-fill: #8A8672;
+    -fx-graphic-text-gap: 5;
+}
+
+/* Nút nhỏ trong danh sách / bảng (32px) */
+.btn-outline-sm, .btn-primary-sm {
+    -fx-background-radius: 6;
+    -fx-border-radius: 6;
+    -fx-border-width: 1;
+    -fx-font-size: 13px;
+    -fx-font-weight: 700;
+    -fx-min-height: 32px; -fx-pref-height: 32px;
+    -fx-padding: 0 14;
+    -fx-cursor: hand;
+}
+.btn-outline-sm {
+    -fx-background-color: -card-bg;
+    -fx-border-color: -ink;
+    -fx-text-fill: -ink;
+}
+.btn-outline-sm:hover { -fx-background-color: #EFEAE0; }
+.btn-primary-sm {
+    -fx-background-color: -blue;
+    -fx-border-color: -blue;
+    -fx-text-fill: #FFFEFA;
+}
+.btn-primary-sm:hover { -fx-background-color: -blue-hover; }
+.btn-primary-sm:disabled { -fx-opacity: 0.6; }
+.btn-join-sm { -fx-min-height: 32px; -fx-pref-height: 32px; }
+
+/* Thống kê */
+.win-rate {
+    -fx-font-size: 28px;
+    -fx-font-weight: 800;
+    -fx-text-fill: -ink;
+}
+.score-divider { -fx-background-color: -disabled-border; }
+
+/* Bảng lịch sử */
+.notebook-table .table-cell.hist-opponent { -fx-font-weight: 700; }
+.notebook-table .table-cell.result-win  { -fx-font-weight: 800; -fx-text-fill: -green; }
+.notebook-table .table-cell.result-loss { -fx-font-weight: 800; -fx-text-fill: -red; }
+.notebook-table .table-cell.result-draw { -fx-font-weight: 800; -fx-text-fill: -ink-muted; }

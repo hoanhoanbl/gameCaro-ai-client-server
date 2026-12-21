@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import caro.client.view.NotebookGridPane?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.shape.*?>
+
+<StackPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+           fx:controller="caro.client.controller.WaitingController"
+           stylesheets="@css/base.css, @css/waiting.css"
+           styleClass="paper-root">
+
+    <NotebookGridPane/>
+
+    <VBox alignment="CENTER" style="-fx-padding: 24;">
+        <VBox alignment="CENTER" spacing="18" maxWidth="540" prefWidth="540"
+              styleClass="card, waiting-card">
+
+            <!-- Tiêu đề & Mã phòng -->
+            <VBox alignment="CENTER" spacing="8">
+                <Label text="Phòng chờ trận đấu" styleClass="page-title"/>
+                <HBox alignment="CENTER" spacing="8" styleClass="room-badge">
+                    <Label text="Mã phòng:" style="-fx-font-size: 13.5px; -fx-text-fill: #5B6377;"/>
+                    <Label fx:id="roomIdLabel" text="---"
+                           style="-fx-font-size: 16px; -fx-font-weight: 800; -fx-text-fill: #1E2A47;"/>
+                </HBox>
+            </VBox>
+
+            <!-- Trạng thái chờ -->
+            <HBox alignment="CENTER" spacing="12">
+                <ProgressIndicator prefWidth="28" prefHeight="28"/>
+                <Label text="Đang chờ đối thủ tham gia..."
+                       style="-fx-font-size: 15px; -fx-font-weight: 700; -fx-text-fill: #1E2A47;"/>
+            </HBox>
+
+            <!-- 2 Hàng người chơi (cùng phong cách bàn cờ) -->
+            <VBox styleClass="players-box" prefWidth="476">
+                <HBox alignment="CENTER_LEFT" spacing="12" styleClass="player-row, player-divider, player-row-active">
+                    <Pane prefWidth="28" prefHeight="28" minWidth="28" minHeight="28">
+                        <Line startX="5" startY="5" endX="23" endY="23" stroke="#C8283C" strokeWidth="3.5" strokeLineCap="ROUND"/>
+                        <Line startX="23" startY="5" endX="5" endY="23" stroke="#C8283C" strokeWidth="3.5" strokeLineCap="ROUND"/>
+                    </Pane>
+                    <VBox HBox.hgrow="ALWAYS" spacing="1">
+                        <Label fx:id="hostLabel" text="Chủ phòng: Đang cập nhật..."
+                               style="-fx-font-size: 14px; -fx-font-weight: 800; -fx-text-fill: #1E2A47;"/>
+                        <Label text="Quân X (Đi trước)" style="-fx-font-size: 12px; -fx-text-fill: #5B6377;"/>
+                    </VBox>
+                    <Label text="Sẵn sàng" style="-fx-text-fill: #1F7A3E; -fx-font-weight: 800; -fx-font-size: 12.5px;"/>
+                </HBox>
+
+                <HBox alignment="CENTER_LEFT" spacing="12" styleClass="player-row">
+                    <Pane prefWidth="28" prefHeight="28" minWidth="28" minHeight="28">
+                        <Circle centerX="14" centerY="14" radius="10" fill="TRANSPARENT" stroke="#1E4FD8" strokeWidth="3.5"/>
+                    </Pane>
+                    <VBox HBox.hgrow="ALWAYS" spacing="1">
+                        <Label text="Đối thủ: Đang chờ..."
+                               style="-fx-font-size: 14px; -fx-font-weight: 700; -fx-text-fill: #5B6377;"/>
+                        <Label text="Quân O (Đi sau)" style="-fx-font-size: 12px; -fx-text-fill: #5B6377;"/>
+                    </VBox>
+                    <Label text="Đang đợi..." style="-fx-text-fill: #5B6377; -fx-font-size: 12.5px;"/>
+                </HBox>
+            </VBox>
+
+            <!-- Mời bạn bè vào phòng -->
+            <VBox spacing="10" prefWidth="476">
+                <HBox alignment="CENTER_LEFT">
+                    <Label text="MỜI BẠN BÈ VÀO PHÒNG" styleClass="group-label" HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
+                    <Button text="Cập nhật" onAction="#handleRefreshFriends" styleClass="btn-outline" minHeight="34" prefHeight="34" style="-fx-font-size: 12.5px; -fx-padding: 0 12;">
+                        <graphic>
+                            <SVGPath content="M21 12a9 9 0 1 1-2.64-6.36 M21 3v6h-6"
+                                     fill="TRANSPARENT" stroke="#1E2A47" strokeWidth="2" strokeLineCap="ROUND" strokeLineJoin="ROUND"/>
+                        </graphic>
+                    </Button>
+                </HBox>
+
+                <ListView fx:id="friendsListView" prefHeight="140" styleClass="friend-list"/>
+
+                <Button text="Mời người bạn đã chọn vào phòng" onAction="#handleInviteFriend" maxWidth="Infinity"
+                        styleClass="btn-primary"/>
+            </VBox>
+
+            <Label fx:id="messageLabel" text=""
+                   style="-fx-font-size: 13px; -fx-font-weight: 600; -fx-text-fill: #C8283C;" wrapText="true"/>
+
+            <!-- Nút rời phòng (viền đỏ, chữ đỏ) -->
+            <Button fx:id="leaveBtn" text="Rời phòng" onAction="#handleLeaveRoom"
+                    styleClass="btn-danger-outline" prefWidth="200">
+                <graphic>
+                    <SVGPath content="M19 12H5 M12 19l-7-7 7-7"
+                             fill="TRANSPARENT" stroke="#C8283C" strokeWidth="2" strokeLineCap="ROUND" strokeLineJoin="ROUND"/>
+                </graphic>
+            </Button>
+        </VBox>
+    </VBox>
+</StackPane>

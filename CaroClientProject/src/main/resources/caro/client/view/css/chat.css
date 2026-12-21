@@ -1,0 +1,20 @@
+/* chat.css - Khung Chat "Vở Ô Ly" */
+.chat-header {
+    -fx-border-color: transparent transparent -ink transparent;
+    -fx-border-width: 0 0 1 0;
+    -fx-padding: 0 0 6 0;
+}
+
+.chat-log {
+    -fx-background-color: -card-bg;
+    -fx-border-color: -ink;
+    -fx-border-width: 1;
+    -fx-border-radius: 6;
+    -fx-background-radius: 6;
+    -fx-padding: 8;
+}
+
+.chat-log .list-cell {
+    -fx-background-color: transparent;
+    -fx-padding: 3 4;
+}

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<VBox fx:id="chatRoot" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="caro.client.controller.ChatController"
+      stylesheets="@css/base.css, @css/chat.css" spacing="8" VBox.vgrow="ALWAYS">
+    <HBox alignment="CENTER_LEFT" styleClass="chat-header">
+        <Label text="CHAT" styleClass="group-label" HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
+        <Label fx:id="chatOpponentLabel" text="" styleClass="caption-text"/>
+    </HBox>
+    <ListView fx:id="chatList" VBox.vgrow="ALWAYS" minHeight="120" prefHeight="190" styleClass="chat-log"/>
+    <HBox spacing="8" alignment="CENTER_LEFT">
+        <TextField fx:id="chatInput" promptText="Nhập tin nhắn…" onAction="#send" HBox.hgrow="ALWAYS"/>
+        <Button fx:id="chatSend" text="Gửi" onAction="#send" styleClass="btn-primary"/>
+    </HBox>
+</VBox>

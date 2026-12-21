@@ -1,0 +1,234 @@
+/* base.css - Hệ màu & thành phần dùng chung "Vở Ô Ly" */
+.root {
+    -paper-bg: #F4EFE1;
+    -card-bg: #FFFEFA;
+    -ink: #1E2A47;
+    -ink-muted: #5B6377;
+    -blue: #1E4FD8;
+    -blue-hover: #1842B8;
+    -blue-pressed: #133598;
+    -red: #C8283C;
+    -red-hover: #FFF2F3;
+    -yellow-hl: #FFF1B8;
+    -green: #1F7A3E;
+    -disabled-bg: #F1EDDD;
+    -disabled-border: #CFCAB6;
+    -tab-inactive: #E9E3CF;
+    -dashed-line: #B9B39C;
+    -board-grid: #9AA6C6;
+
+    -fx-font-family: "Be Vietnam Pro", "Segoe UI", sans-serif;
+    -fx-font-size: 14px;
+    -fx-text-fill: -ink;
+}
+
+.paper-root {
+    -fx-background-color: -paper-bg;
+}
+
+.card {
+    -fx-background-color: -card-bg;
+    -fx-border-color: -ink;
+    -fx-border-width: 1;
+    -fx-border-radius: 6;
+    -fx-background-radius: 6;
+}
+
+.page-title {
+    -fx-font-size: 28px;
+    -fx-font-weight: 800;
+    -fx-text-fill: -ink;
+}
+
+.block-title {
+    -fx-font-size: 17px;
+    -fx-font-weight: 800;
+    -fx-text-fill: -ink;
+}
+
+.group-label {
+    -fx-font-size: 12px;
+    -fx-font-weight: 700;
+    -fx-text-fill: -ink-muted;
+}
+
+.caption-text {
+    -fx-font-size: 12.5px;
+    -fx-text-fill: -ink-muted;
+}
+
+/* Nút chính */
+.btn-primary {
+    -fx-background-color: -blue;
+    -fx-text-fill: #FFFEFA;
+    -fx-font-size: 14px;
+    -fx-font-weight: 700;
+    -fx-background-radius: 6;
+    -fx-border-color: -blue;
+    -fx-border-width: 1;
+    -fx-border-radius: 6;
+    -fx-min-height: 44px;
+    -fx-pref-height: 44px;
+    -fx-padding: 0 18;
+    -fx-cursor: hand;
+}
+.btn-primary:hover {
+    -fx-background-color: -blue-hover;
+    -fx-border-color: -blue-hover;
+}
+.btn-primary:pressed {
+    -fx-background-color: -blue-pressed;
+}
+.btn-primary:focused {
+    -fx-effect: dropshadow(gaussian, -blue, 0, 1.0, 0, 0);
+}
+.btn-primary:disabled {
+    -fx-background-color: -disabled-bg;
+    -fx-border-color: -disabled-border;
+    -fx-text-fill: -ink-muted;
+    -fx-opacity: 1.0;
+}
+
+/* Nút phụ */
+.btn-outline {
+    -fx-background-color: -card-bg;
+    -fx-text-fill: -ink;
+    -fx-font-size: 14px;
+    -fx-font-weight: 700;
+    -fx-background-radius: 6;
+    -fx-border-color: -ink;
+    -fx-border-width: 1;
+    -fx-border-radius: 6;
+    -fx-min-height: 44px;
+    -fx-pref-height: 44px;
+    -fx-padding: 0 16;
+    -fx-cursor: hand;
+}
+.btn-outline:hover {
+    -fx-background-color: #EFEAE0;
+}
+.btn-outline:pressed {
+    -fx-background-color: #E5DEC9;
+}
+.btn-outline:focused {
+    -fx-border-color: -blue;
+    -fx-border-width: 2;
+}
+.btn-outline:disabled {
+    -fx-background-color: -disabled-bg;
+    -fx-border-color: -disabled-border;
+    -fx-text-fill: -ink-muted;
+    -fx-opacity: 1.0;
+}
+
+/* Nút nguy hiểm (chỉ viền đỏ + chữ đỏ, không tô đặc) */
+.btn-danger-outline {
+    -fx-background-color: -card-bg;
+    -fx-text-fill: -red;
+    -fx-font-size: 14px;
+    -fx-font-weight: 700;
+    -fx-background-radius: 6;
+    -fx-border-color: -red;
+    -fx-border-width: 1.2;
+    -fx-border-radius: 6;
+    -fx-min-height: 44px;
+    -fx-pref-height: 44px;
+    -fx-padding: 0 16;
+    -fx-cursor: hand;
+}
+.btn-danger-outline:hover {
+    -fx-background-color: -red-hover;
+}
+.btn-danger-outline:pressed {
+    -fx-background-color: #FCE2E5;
+}
+.btn-danger-outline:focused {
+    -fx-border-color: -blue;
+    -fx-border-width: 2;
+}
+.btn-danger-outline:disabled {
+    -fx-background-color: -disabled-bg;
+    -fx-border-color: -disabled-border;
+    -fx-text-fill: -ink-muted;
+    -fx-opacity: 1.0;
+}
+
+/* Nút icon vuông */
+.btn-icon {
+    -fx-background-color: -card-bg;
+    -fx-text-fill: -ink;
+    -fx-border-color: -ink;
+    -fx-border-width: 1;
+    -fx-border-radius: 6;
+    -fx-background-radius: 6;
+    -fx-min-width: 40px;
+    -fx-pref-width: 40px;
+    -fx-min-height: 40px;
+    -fx-pref-height: 40px;
+    -fx-padding: 0;
+    -fx-cursor: hand;
+}
+.btn-icon:hover {
+    -fx-background-color: #EFEAE0;
+}
+.btn-icon:focused {
+    -fx-border-color: -blue;
+    -fx-border-width: 2;
+}
+
+/* Ô nhập liệu */
+.text-field {
+    -fx-background-color: -card-bg;
+    -fx-border-color: -ink;
+    -fx-border-width: 1;
+    -fx-border-radius: 6;
+    -fx-background-radius: 6;
+    -fx-text-fill: -ink;
+    -fx-prompt-text-fill: -ink-muted;
+    -fx-min-height: 44px;
+    -fx-pref-height: 44px;
+    -fx-padding: 0 12;
+}
+.text-field:focused {
+    -fx-border-color: -blue;
+    -fx-border-width: 2;
+}
+
+/* Checkbox màu mực xanh */
+.check-box .box {
+    -fx-background-color: -card-bg;
+    -fx-border-color: -ink;
+    -fx-border-width: 1.2;
+    -fx-border-radius: 3;
+    -fx-background-radius: 3;
+}
+.check-box:selected .box {
+    -fx-background-color: -blue;
+    -fx-border-color: -blue;
+}
+.check-box:selected .mark {
+    -fx-background-color: #FFFEFA;
+}
+
+/* Thanh cuộn mảnh */
+.scroll-bar:vertical, .scroll-bar:horizontal {
+    -fx-background-color: transparent;
+}
+.scroll-bar:vertical {
+    -fx-pref-width: 8px;
+}
+.scroll-bar:horizontal {
+    -fx-pref-height: 8px;
+}
+.scroll-bar .thumb {
+    -fx-background-color: #CFCAB6;
+    -fx-background-radius: 4;
+}
+.scroll-bar .thumb:hover {
+    -fx-background-color: #9AA6C6;
+}
+.scroll-bar .increment-button, .scroll-bar .decrement-button {
+    -fx-pref-width: 0;
+    -fx-pref-height: 0;
+    -fx-opacity: 0;
+}
