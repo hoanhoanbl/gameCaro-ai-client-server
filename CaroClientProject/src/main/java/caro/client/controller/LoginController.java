@@ -1,13 +1,22 @@
 package caro.client.controller;
 
-import javafx.collections.FXCollections;
+import javafx.application.Platform;
+import javafx.beans.binding.Bindings;
+import javafx.beans.property.SimpleBooleanProperty;
+import javafx.css.PseudoClass;
 import javafx.fxml.FXML;
+import javafx.scene.Node;
 import javafx.scene.control.Button;
-import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
+import javafx.scene.control.ToggleButton;
+import javafx.scene.control.ToggleGroup;
+import javafx.scene.control.Tooltip;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Pane;
 import javafx.scene.layout.VBox;
+import javafx.scene.shape.SVGPath;
 import caro.client.app.SceneManager;
 import caro.client.app.Screen;
 import caro.client.model.ClientSession;
@@ -16,28 +25,47 @@ import caro.client.model.User;
 import caro.client.net.NetworkClient;
 import caro.common.protocol.Command;
 import caro.common.protocol.Message;
+import caro.common.protocol.Protocol;
 
+import java.nio.charset.StandardCharsets;
 import java.util.regex.Pattern;
 
 public class LoginController {
 
     private static final Pattern USERNAME_PATTERN = Pattern.compile("^[A-Za-z0-9_]{3,16}$");
+    private static final String USERNAME_RULE = "Dùng 3–16 ký tự: chữ không dấu, số hoặc dấu gạch dưới (_).";
+    private static final String PASSWORD_RULE = "Mật khẩu cần 6–32 ký tự và không chứa dấu |.";
 
-    @FXML private Button loginTabBtn;
-    @FXML private Button registerTabBtn;
+    @FXML private ToggleButton loginTabBtn;
+    @FXML private ToggleButton registerTabBtn;
+    @FXML private HBox tabBar;
+    @FXML private Label formTitle;
+    @FXML private Label formSubtitle;
+    @FXML private VBox formFields;
+    @FXML private Label usernameHint;
+    @FXML private Label passwordHint;
 
     @FXML private TextField usernameField;
     @FXML private VBox emailBox;
     @FXML private TextField emailField;
     @FXML private PasswordField passwordField;
+    @FXML private TextField visiblePasswordField;
+    @FXML private ToggleButton showPasswordBtn;
     @FXML private VBox confirmPasswordBox;
     @FXML private PasswordField confirmPasswordField;
+    @FXML private TextField visibleConfirmPasswordField;
+    @FXML private ToggleButton showConfirmPasswordBtn;
 
     @FXML private Label messageLabel;
     @FXML private Button actionBtn;
-    @FXML private ComboBox<String> difficultyComboBox;
+    @FXML private VBox guestBox;
+    @FXML private ToggleGroup difficultyLevels;
+    @FXML private Label difficultyDescription;
+    @FXML private Button changeServerBtn;
+    @FXML private Label endpointLabel;
 
-    private boolean isRegisterMode = false;
+    private final SimpleBooleanProperty busy = new SimpleBooleanProperty();
+    private boolean isRegisterMode;
 
     /** Email: phần tên miền cấp cao từ 2 ký tự trở lên (chấp nhận .travel, .museum…). */
     static final Pattern EMAIL_PATTERN = Pattern.compile("^[\\w.-]+@([\\w-]+\\.)+[\\w-]{2,}$");
@@ -46,12 +74,17 @@ public class LoginController {
 
     @FXML
     public void initialize() {
-        difficultyComboBox.setItems(FXCollections.observableArrayList(
-                "1 - Dễ (Heuristic)",
-                "2 - Trung bình (Minimax)",
-                "3 - Khó (Alpha-Beta)"
-        ));
-        difficultyComboBox.getSelectionModel().select(0);
+        difficultyLevels.selectedToggleProperty().addListener((obs, old, selected) -> updateDifficultyDescription());
+        updateDifficultyDescription();
+        setupPasswordToggle(passwordField, visiblePasswordField, showPasswordBtn, "mật khẩu");
+        setupPasswordToggle(confirmPasswordField, visibleConfirmPasswordField, showConfirmPasswordBtn, "mật khẩu xác nhận");
+        messageLabel.managedProperty().bind(messageLabel.visibleProperty());
+        tabBar.disableProperty().bind(busy);
+        formFields.disableProperty().bind(busy);
+        actionBtn.disableProperty().bind(busy);
+        guestBox.disableProperty().bind(busy);
+        changeServerBtn.disableProperty().bind(busy);
+        updateEndpoint();
 
         // Handler tự hủy khi rời màn hình: mở lại màn hình đăng nhập không làm WELCOME chạy hai lần.
         subscriptions.on(Command.WELCOME, this::onWelcome)
@@ -60,115 +93,187 @@ public class LoginController {
                 .on(Command.ERROR, this::onError)
                 .bindTo(usernameField);
 
-        showLoginView();
+        setMode(false);
     }
 
     @FXML
     public void showLoginView() {
-        isRegisterMode = false;
-        loginTabBtn.setStyle("-fx-pref-height: 36px; -fx-background-color: #3182ce; -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 6; -fx-cursor: hand;");
-        registerTabBtn.setStyle("-fx-pref-height: 36px; -fx-background-color: transparent; -fx-text-fill: #4a5568; -fx-font-weight: bold; -fx-background-radius: 6; -fx-cursor: hand;");
+        loginTabBtn.setSelected(true);
+        if (isRegisterMode) {
+            setMode(false);
+            usernameField.requestFocus();
+        }
+    }
 
-        emailBox.setVisible(false);
-        emailBox.setManaged(false);
-        confirmPasswordBox.setVisible(false);
-        confirmPasswordBox.setManaged(false);
+    @FXML
+    public void showRegisterView() {
+        registerTabBtn.setSelected(true);
+        if (!isRegisterMode) {
+            setMode(true);
+            usernameField.requestFocus();
+        }
+    }
 
-        actionBtn.setText("Đăng nhập");
+    private void setMode(boolean register) {
+        isRegisterMode = register;
+        (register ? registerTabBtn : loginTabBtn).setSelected(true);
+        formTitle.setText(register ? "Tạo tài khoản" : "Đăng nhập");
+        formSubtitle.setText(register ? "Lưu kết quả và chơi cùng bạn bè." : "Vào sảnh để tham gia phòng đấu.");
+        actionBtn.setText(register ? "Tạo tài khoản" : "Đăng nhập");
+        for (Node node : new Node[] {usernameHint, passwordHint, confirmPasswordBox, emailBox}) {
+            node.setVisible(register);
+            node.setManaged(register);
+        }
+        guestBox.setVisible(!register);
+        guestBox.setManaged(!register);
+        clearPasswords();
+        messageLabel.setVisible(false);
+    }
+
+    private void setupPasswordToggle(PasswordField masked, TextField plain, ToggleButton toggle, String label) {
+        plain.textProperty().bindBidirectional(masked.textProperty());
+        plain.visibleProperty().bind(toggle.selectedProperty());
+        masked.visibleProperty().bind(toggle.selectedProperty().not());
+        plain.managedProperty().bind(plain.visibleProperty());
+        masked.managedProperty().bind(masked.visibleProperty());
+        SVGPath eye = new SVGPath();
+        eye.setContent("M1 10 C5 3 15 3 19 10 C15 17 5 17 1 10 Z M13 10 A3 3 0 1 1 7 10 A3 3 0 1 1 13 10");
+        eye.getStyleClass().add("entry-eye");
+        SVGPath slash = new SVGPath();
+        slash.setContent("M2 2 L18 18");
+        slash.getStyleClass().add("entry-eye");
+        slash.visibleProperty().bind(toggle.selectedProperty());
+        Pane icon = new Pane(eye, slash);
+        icon.setMinSize(20, 20);
+        icon.setPrefSize(20, 20);
+        icon.setMaxSize(20, 20);
+        icon.setMouseTransparent(true);
+        toggle.setGraphic(icon);
+        toggle.accessibleTextProperty().bind(Bindings.when(toggle.selectedProperty())
+                .then("Ẩn " + label).otherwise("Hiện " + label));
+        Tooltip tooltip = new Tooltip();
+        tooltip.textProperty().bind(toggle.accessibleTextProperty());
+        toggle.setTooltip(tooltip);
+    }
+
+    private int selectedBotLevel() {
+        return difficultyLevels.getSelectedToggle() == null ? 1
+                : Integer.parseInt(difficultyLevels.getSelectedToggle().getUserData().toString());
+    }
+
+    private void updateDifficultyDescription() {
+        difficultyDescription.setText(switch (selectedBotLevel()) {
+            case 2 -> "Thử sức với đối thủ tính toán kỹ hơn.";
+            case 3 -> "Thử thách cao nhất. Máy có thể cần thêm thời gian để đi.";
+            default -> "Phù hợp để làm quen bàn cờ và thử cách chơi.";
+        });
+    }
+
+    private void clearPasswords() {
+        showPasswordBtn.setSelected(false);
+        showConfirmPasswordBtn.setSelected(false);
         passwordField.clear();
         confirmPasswordField.clear();
     }
 
     @FXML
-    public void showRegisterView() {
-        isRegisterMode = true;
-        registerTabBtn.setStyle("-fx-pref-height: 36px; -fx-background-color: #3182ce; -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 6; -fx-cursor: hand;");
-        loginTabBtn.setStyle("-fx-pref-height: 36px; -fx-background-color: transparent; -fx-text-fill: #4a5568; -fx-font-weight: bold; -fx-background-radius: 6; -fx-cursor: hand;");
-
-        emailBox.setVisible(true);
-        emailBox.setManaged(true);
-        confirmPasswordBox.setVisible(true);
-        confirmPasswordBox.setManaged(true);
-
-        actionBtn.setText("Tạo tài khoản");
-        messageLabel.setText("");
-    }
-
-    @FXML
     public void handleAction() {
-        messageLabel.setStyle("-fx-text-fill: #e53e3e;");
+        if (busy.get()) return;
         String username = usernameField.getText().trim();
         String password = passwordField.getText();
+        TextField passwordInput = showPasswordBtn.isSelected() ? visiblePasswordField : passwordField;
 
         if (username.isEmpty()) {
-            messageLabel.setText("Vui lòng nhập tên đăng nhập!");
-            usernameField.requestFocus();
+            showInputError("Nhập tên đăng nhập.", usernameField);
             return;
         }
-
-        if (!USERNAME_PATTERN.matcher(username).matches()) {
-            messageLabel.setText("Tên đăng nhập phải từ 3-16 ký tự, chỉ gồm chữ, số và gạch dưới (_)");
+        if (username.contains("|") || (isRegisterMode && !USERNAME_PATTERN.matcher(username).matches())) {
+            showInputError(isRegisterMode ? USERNAME_RULE : "Tên đăng nhập không chứa dấu |.", usernameField);
             return;
         }
-
         if (password.isEmpty()) {
-            messageLabel.setText("Vui lòng nhập mật khẩu!");
-            passwordField.requestFocus();
+            showInputError("Nhập mật khẩu.", passwordInput);
+            return;
+        }
+        if (password.contains("|")) {
+            showInputError("Mật khẩu không chứa dấu |.", passwordInput);
             return;
         }
 
         if (isRegisterMode) {
             if (password.length() < 6 || password.length() > 32) {
-                messageLabel.setText("Mật khẩu phải từ 6 đến 32 ký tự!");
+                showInputError(PASSWORD_RULE, passwordInput);
                 return;
             }
-            if (password.contains("|")) {
-                messageLabel.setText("Mật khẩu không được chứa ký tự '|'!");
-                return;
-            }
-            String confirmPassword = confirmPasswordField.getText();
-            if (!password.equals(confirmPassword)) {
-                messageLabel.setText("Xác nhận mật khẩu không khớp!");
-                confirmPasswordField.requestFocus();
+            if (!password.equals(confirmPasswordField.getText())) {
+                TextField confirmInput = showConfirmPasswordBtn.isSelected() ? visibleConfirmPasswordField : confirmPasswordField;
+                showInputError("Hai mật khẩu chưa khớp. Nhập lại mật khẩu xác nhận.", confirmInput);
                 return;
             }
 
             String email = emailField.getText().trim();
-            if (!email.isEmpty() && !EMAIL_PATTERN.matcher(email).matches()) {
-                messageLabel.setText("Email không đúng định dạng!");
-                emailField.requestFocus();
+            if (!email.isEmpty() && (email.length() > 100 || !EMAIL_PATTERN.matcher(email).matches())) {
+                showInputError("Nhập email hợp lệ (tối đa 100 ký tự) hoặc để trống.", emailField);
                 return;
             }
-
-            if (!ensureConnected()) return;
-
-            messageLabel.setStyle("-fx-text-fill: #3182ce;");
-            messageLabel.setText("Đang đăng ký tài khoản...");
-            if (!email.isEmpty()) {
-                ClientSession.get().send(new Message("REGISTER", username, password, email));
-            } else {
-                ClientSession.get().send(new Message("REGISTER", username, password));
-            }
+            Message request = email.isEmpty()
+                    ? new Message(Command.REGISTER.name(), username, password)
+                    : new Message(Command.REGISTER.name(), username, password, email);
+            sendRequest(request, "Đang tạo tài khoản…");
         } else {
-            if (!ensureConnected()) return;
-
-            messageLabel.setStyle("-fx-text-fill: #3182ce;");
-            messageLabel.setText("Đang đăng nhập...");
-            ClientSession.get().send(new Message("LOGIN", username, password));
+            Message request = new Message(Command.LOGIN.name(), username, password);
+            if (request.format().getBytes(StandardCharsets.UTF_8).length > Protocol.MAX_LINE_BYTES) {
+                showInputError("Tên đăng nhập hoặc mật khẩu quá dài.", usernameField);
+                return;
+            }
+            sendRequest(request, "Đang đăng nhập…");
         }
     }
 
-    private boolean ensureConnected() {
-        if (!NetworkClient.get().isConnected()) {
-            // Kết nối lại đúng server đã chọn ở màn hình kết nối (không nối cứng localhost).
-            boolean reconnected = NetworkClient.get().reconnect();
-            if (!reconnected) {
-                messageLabel.setStyle("-fx-text-fill: #e53e3e;");
-                messageLabel.setText("Chưa kết nối tới CaroServer! Hãy bật server hoặc chọn 'Đổi Server'.");
-                return false;
-            }
+    private void showInputError(String text, TextField field) {
+        showNotice("error", text);
+        field.requestFocus();
+    }
+
+    private void showNotice(String state, String text) {
+        messageLabel.pseudoClassStateChanged(PseudoClass.getPseudoClass("error"), state.equals("error"));
+        messageLabel.pseudoClassStateChanged(PseudoClass.getPseudoClass("success"), state.equals("success"));
+        messageLabel.setText(text);
+        messageLabel.setVisible(true);
+    }
+
+    private void updateEndpoint() {
+        NetworkClient network = NetworkClient.get();
+        endpointLabel.setText(network.isConnected()
+                ? "Máy chủ " + network.lastHost() + ":" + network.lastPort()
+                : "Chưa kết nối");
+    }
+
+    private void sendRequest(Message request, String progress) {
+        if (busy.get()) return;
+        busy.set(true);
+        NetworkClient network = NetworkClient.get();
+        if (network.isConnected()) {
+            showNotice("pending", progress);
+            ClientSession.get().send(request);
+            return;
         }
-        return true;
+        showNotice("pending", "Đang kết nối lại với máy chủ…");
+        Thread worker = new Thread(() -> {
+            boolean connected = network.reconnect();
+            Platform.runLater(() -> {
+                updateEndpoint();
+                if (connected && network.isConnected()) {
+                    showNotice("pending", progress);
+                    ClientSession.get().send(request);
+                } else {
+                    busy.set(false);
+                    showNotice("error", "Chưa kết nối được. Kiểm tra máy chủ hoặc chọn Đổi máy chủ.");
+                }
+            });
+        }, "CaroClient-Reconnect");
+        worker.setDaemon(true);
+        worker.start();
     }
 
     private void onWelcome(Message msg) {
@@ -181,7 +286,7 @@ public class LoginController {
         User user = new User(username, null, email);
         user.setStats(wins, losses, draws);
         ClientSession.get().setUser(user);
-        passwordField.clear();
+        clearPasswords();
         ClientSession.get().setGuest(false);
 
         SceneManager.get().show(Screen.LOBBY);
@@ -197,10 +302,12 @@ public class LoginController {
 
     private void onRegistered(Message msg) {
         String registeredUser = msg.arg(0);
+        busy.set(false);
         showLoginView();
         usernameField.setText(registeredUser);
-        messageLabel.setStyle("-fx-text-fill: #38a169;");
-        messageLabel.setText("Đăng ký thành công tài khoản '" + registeredUser + "'! Mời bạn đăng nhập.");
+        emailField.clear();
+        showNotice("success", "Đã tạo tài khoản " + registeredUser + ". Nhập mật khẩu để đăng nhập.");
+        passwordField.requestFocus();
     }
 
     private void onError(Message msg) {
@@ -209,8 +316,8 @@ public class LoginController {
 
         String displayMsg;
         switch (code) {
-            case "USERNAME_INVALID" -> displayMsg = "Tên đăng nhập không hợp lệ (3-16 ký tự, chỉ gồm chữ, số, _)";
-            case "PASSWORD_INVALID" -> displayMsg = "Mật khẩu không hợp lệ (6-32 ký tự, không chứa '|')";
+            case "USERNAME_INVALID" -> displayMsg = USERNAME_RULE;
+            case "PASSWORD_INVALID" -> displayMsg = PASSWORD_RULE;
             case "USERNAME_TAKEN" -> displayMsg = "Tên đăng nhập đã tồn tại! Vui lòng chọn tên khác.";
             case "INVALID_CREDENTIALS" -> displayMsg = "Tên đăng nhập hoặc mật khẩu không chính xác!";
             case "ALREADY_LOGGED_IN" -> displayMsg = "Tài khoản này hiện đang đăng nhập ở một nơi khác!";
@@ -221,19 +328,14 @@ public class LoginController {
             default -> displayMsg = !text.isEmpty() ? text : code;
         }
 
-        messageLabel.setStyle("-fx-text-fill: #e53e3e;");
-        messageLabel.setText(displayMsg);
+        busy.set(false);
+        showNotice("error", displayMsg);
     }
 
     @FXML
     public void handlePlayWithBot() {
-        if (!ensureConnected()) return;
-
-        int idx = difficultyComboBox.getSelectionModel().getSelectedIndex();
-        int level = idx >= 0 ? idx + 1 : 1;
-        messageLabel.setStyle("-fx-text-fill: #3182ce;");
-        messageLabel.setText("Đang tạo ván đấu với máy (Độ khó: " + level + ")...");
-        ClientSession.get().send(new Message(Command.PLAY_BOT.name(), String.valueOf(level)));
+        int level = selectedBotLevel();
+        sendRequest(new Message(Command.PLAY_BOT.name(), String.valueOf(level)), "Đang tạo ván đấu với máy…");
     }
 
     private void onGameStart(Message msg) {
@@ -250,6 +352,7 @@ public class LoginController {
             session.setGuest(true);
             session.setCurrentGame(new GameInfo(roomId, mySymbol, opponent, firstSymbol, true));
 
+            clearPasswords();
             subscriptions.disposeAll();
             SceneManager.get().show(Screen.GAME);
         }
@@ -257,6 +360,8 @@ public class LoginController {
 
     @FXML
     public void backToConnect() {
+        clearPasswords();
+        NetworkClient.get().disconnect();
         SceneManager.get().show(Screen.CONNECT);
     }
 }
