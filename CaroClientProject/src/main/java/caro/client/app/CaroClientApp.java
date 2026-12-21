@@ -1,6 +1,7 @@
 package caro.client.app;
 
 import caro.client.net.NetworkClient;
+import caro.client.view.BrandLogo;
 import javafx.application.Application;
 import javafx.scene.control.Alert;
 import javafx.stage.Stage;
@@ -9,6 +10,7 @@ public class CaroClientApp extends Application {
     @Override
     public void start(Stage stage) {
         stage.setTitle("Cờ Caro");
+        stage.getIcons().setAll(BrandLogo.windowIcons());
         SceneManager.get().init(stage);
 
         // Mất kết nối ngoài ý muốn (server tắt, rớt mạng) → về màn hình kết nối và báo lý do.

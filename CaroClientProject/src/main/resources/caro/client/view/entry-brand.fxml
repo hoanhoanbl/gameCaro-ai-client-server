@@ -1,11 +1,15 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<?import caro.client.view.BrandLogo?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.layout.*?>
 <?import javafx.scene.shape.SVGPath?>
 
 <VBox xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
       minWidth="300" prefWidth="336" spacing="8" styleClass="entry-brand">
-    <Label text="Cờ Caro" styleClass="brand-title"/>
+    <HBox alignment="CENTER_LEFT" spacing="14">
+        <BrandLogo size="52"/>
+        <Label text="Cờ Caro" styleClass="brand-title"/>
+    </HBox>
     <Label text="Chơi cùng bạn bè qua mạng LAN hoặc luyện tập với máy."
            wrapText="true" styleClass="brand-caption"/>
     <StackPane VBox.vgrow="ALWAYS" minHeight="260" mouseTransparent="true">
