@@ -23,6 +23,8 @@ public class LobbyCommandController implements CommandController {
             Command.CREATE_ROOM,
             Command.JOIN_ROOM,
             Command.LEAVE_ROOM,
+            Command.SPECTATE_ROOM,
+            Command.LEAVE_SPECTATE,
             Command.PING,
             Command.QUIT
     );
@@ -47,6 +49,8 @@ public class LobbyCommandController implements CommandController {
             case CREATE_ROOM -> createRoom(from, msg);
             case JOIN_ROOM -> joinRoom(from, msg);
             case LEAVE_ROOM -> leaveRoom(from);
+            case SPECTATE_ROOM -> spectateRoom(from, msg);
+            case LEAVE_SPECTATE -> leaveSpectate(from);
             case PING -> from.send(LobbyMessages.pong());
             case QUIT -> { /* Đã được CommandDispatcher xử lý trả về false để ngắt socket */ }
             default -> from.send(ErrorMessages.error("BAD_MESSAGE", "Lệnh chưa được hỗ trợ: " + msg.command()));
@@ -58,7 +62,7 @@ public class LobbyCommandController implements CommandController {
     }
 
     private void createRoom(RemotePlayer from, Message msg) {
-        if (rooms.findRoomOf(from) != null) {
+        if (rooms.findRoomOf(from) != null || rooms.findSpectatingRoomOf(from) != null) {
             from.send(ErrorMessages.error("ALREADY_IN_ROOM", "Bạn đang ở trong phòng"));
             return;
         }
@@ -77,7 +81,7 @@ public class LobbyCommandController implements CommandController {
             from.send(ErrorMessages.error("BAD_MESSAGE", "JOIN_ROOM|roomId"));
             return;
         }
-        if (rooms.findRoomOf(from) != null) {
+        if (rooms.findRoomOf(from) != null || rooms.findSpectatingRoomOf(from) != null) {
             from.send(ErrorMessages.error("ALREADY_IN_ROOM", "Bạn đang ở trong phòng"));
             return;
         }
@@ -121,10 +125,50 @@ public class LobbyCommandController implements CommandController {
         }
     }
 
+    private void spectateRoom(RemotePlayer from, Message msg) {
+        if (msg.argCount() != 1 || msg.arg(0).trim().isEmpty()) {
+            from.send(ErrorMessages.error("BAD_MESSAGE", "SPECTATE_ROOM|roomId"));
+            return;
+        }
+        if (rooms.findRoomOf(from) != null || rooms.findSpectatingRoomOf(from) != null) {
+            from.send(ErrorMessages.error("ALREADY_IN_ROOM", "Bạn đang ở trong phòng"));
+            return;
+        }
+        String roomId = msg.arg(0).trim();
+        Room room = rooms.findRoomById(roomId);
+        if (room == null || room.isVsBot()) {
+            from.send(ErrorMessages.error("ROOM_NOT_FOUND", "Không tìm thấy phòng " + roomId));
+            return;
+        }
+        if (room.isPrivate()) {
+            from.send(ErrorMessages.error("ROOM_PRIVATE", "Phòng riêng tư không hỗ trợ khán giả"));
+            return;
+        }
+        synchronized (room) {
+            if (room.getStatus() != Room.Status.PLAYING || room.getSession() == null || room.getSession().isFinished()) {
+                from.send(ErrorMessages.error("ROOM_NOT_PLAYING", "Phòng này hiện chưa bắt đầu hoặc đã kết thúc"));
+                return;
+            }
+            room.addSpectator(from);
+            room.getSession().addSpectator(from);
+        }
+    }
+
+    private void leaveSpectate(RemotePlayer from) {
+        Room room = rooms.findSpectatingRoomOf(from);
+        if (room != null) {
+            room.removeSpectator(from);
+            if (room.getSession() != null) {
+                room.getSession().removeSpectator(from);
+            }
+        }
+        from.send(LobbyMessages.roomList(rooms.encodeRoomList()));
+    }
+
     public void broadcastRoomList() {
         String encoded = rooms.encodeRoomList();
         for (RemotePlayer p : registry.online()) {
-            if (rooms.findRoomOf(p) == null) {
+            if (rooms.findRoomOf(p) == null && rooms.findSpectatingRoomOf(p) == null) {
                 p.send(LobbyMessages.roomList(encoded));
             }
         }

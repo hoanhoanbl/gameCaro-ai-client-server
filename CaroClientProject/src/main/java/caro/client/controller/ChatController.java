@@ -38,7 +38,19 @@ public class ChatController {
     @FXML
     public void initialize() {
         GameInfo game = ClientSession.get().currentGame();
-        if (game != null && !game.vsBot()) {
+        if (game != null && game.spectator()) {
+            if (chatOpponentLabel != null) {
+                chatOpponentLabel.setText(game.playerXName() + " vs " + game.playerOName());
+            }
+            model.add("", "Đang xem ván đấu · Chế độ khán giả");
+            if (chatInput != null) {
+                chatInput.setDisable(true);
+                chatInput.setPromptText("Khán giả chỉ xem, không thể chat");
+            }
+            if (chatSend != null) {
+                chatSend.setDisable(true);
+            }
+        } else if (game != null && !game.vsBot()) {
             if (chatOpponentLabel != null) {
                 chatOpponentLabel.setText("với " + game.opponentName());
             }
@@ -66,9 +78,13 @@ public class ChatController {
                 }
 
                 String myName = ClientSession.get().playerName();
-                boolean mine = myName != null && myName.equalsIgnoreCase(line.from());
+                GameInfo current = ClientSession.get().currentGame();
+                boolean spectator = current != null && current.spectator();
+                boolean mine = !spectator && myName != null && myName.equalsIgnoreCase(line.from());
                 String senderDisplay = mine ? "Bạn" : line.from();
-                String senderColor = resolveSenderColor(mine, ClientSession.get().currentGame());
+                String senderColor = spectator
+                        ? (line.from().equalsIgnoreCase(current.playerXName()) ? "#C8283C" : "#1E4FD8")
+                        : resolveSenderColor(mine, current);
 
                 Text nameText = new Text(senderDisplay + " ");
                 nameText.setStyle("-fx-font-weight: 800; -fx-font-size: 13px;");

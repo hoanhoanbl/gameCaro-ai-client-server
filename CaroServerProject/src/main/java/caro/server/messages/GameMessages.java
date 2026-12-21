@@ -21,6 +21,11 @@ public final class GameMessages {
         return gameStart(roomId, mySymbol.name(), opponent, first.name());
     }
 
+    /** {@code SPECTATE_START|roomId|playerX|playerO|turn|encodedMoves}. */
+    public static Message spectateStart(String roomId, String playerX, String playerO, String turn, String encodedMoves) {
+        return new Message("SPECTATE_START", roomId, playerX, playerO, turn, encodedMoves == null ? "" : encodedMoves);
+    }
+
     public static Message moved(String symbol, int row, int col, String next) {
         return new Message("MOVED", symbol, String.valueOf(row), String.valueOf(col), next);
     }
