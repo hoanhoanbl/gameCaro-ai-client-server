@@ -76,6 +76,18 @@ public class LocalGame {
         return true;
     }
 
+    /**
+     * Hai người đồng ý hòa: kết thúc ván với kết quả hòa, lý do {@link EndReason#AGREED}. Không giới hạn số lần
+     * đề nghị vì hai người ngồi cùng một máy.
+     *
+     * @return false nếu ván đã kết thúc (kết quả cũ giữ nguyên)
+     */
+    public boolean agreeDraw() {
+        if (model.isOver()) return false;
+        model.finish(null, EndReason.AGREED, List.of());
+        return true;
+    }
+
     private static Symbol other(Symbol s) {
         return s == Symbol.X ? Symbol.O : Symbol.X;
     }

@@ -152,7 +152,7 @@ Màn hình chuyển theo `app/SceneManager` (H): `CONNECT → LOGIN → LOBBY �
 | `…/common/model/Board.java` | Model | H | Mảng 15x15, `place`, `get`, `isEmpty`, `isFull`, `copy` |
 | `…/common/model/WinChecker.java` | Model | H | `findWinLine(board, row, col)` trả về danh sách ô thắng hoặc rỗng |
 | `…/common/model/GameResult.java` | Model | H | `winner` (X/O/null nếu hòa), `reason`, `winLine` |
-| `…/common/model/EndReason.java` | Model | H | enum `FIVE, SURRENDER, LEFT, FULL` |
+| `…/common/model/EndReason.java` | Model | H | enum `FIVE, SURRENDER, LEFT, FULL, AGREED` |
 | `…/common/protocol/Command.java` | — | P | enum mọi lệnh ở mục 10. **File dùng chung**, chỉ P sửa |
 | `…/common/protocol/Message.java` | — | P | `parse(String)`, `format()`, `arg(i)` |
 | `…/common/protocol/Protocol.java` | — | P | Hằng số: cổng, dấu phân cách, độ dài tối đa |

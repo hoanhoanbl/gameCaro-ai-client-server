@@ -20,7 +20,7 @@ class PermissionsTest {
 
     @Test
     void clientCommandsAreExactlyRegisterToQuit() {
-        assertEquals(21, Permissions.CLIENT_COMMANDS.size());
+        assertEquals(26, Permissions.CLIENT_COMMANDS.size());
         assertTrue(Permissions.isClientCommand(Command.CHAT));
         assertFalse(Permissions.isClientCommand(Command.MOVED));
         assertFalse(Permissions.isClientCommand(Command.PONG));

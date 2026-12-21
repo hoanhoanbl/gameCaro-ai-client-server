@@ -184,4 +184,42 @@ public class LocalGameTest {
         assertTrue(model.isOver());
         assertFalse(game.isInProgress());
     }
+
+    @Test
+    void agreeDrawEndsGameAsAgreedDraw() {
+        play(new int[] {7, 7}, new int[] {7, 8});
+        assertTrue(game.agreeDraw());
+        assertTrue(model.isOver());
+        assertNull(model.outcome.get().winner());
+        assertTrue(model.outcome.get().isDraw());
+        assertEquals(EndReason.AGREED, model.outcome.get().reason());
+        assertFalse(game.tryMove(0, 0), "ván đã hòa thì không đánh tiếp được");
+    }
+
+    @Test
+    void agreeDrawWorksBeforeAnyMove() {
+        assertTrue(game.agreeDraw());
+        assertEquals(EndReason.AGREED, model.outcome.get().reason());
+    }
+
+    @Test
+    void agreeDrawAfterGameOverKeepsTheResult() {
+        for (int i = 0; i < 4; i++) play(new int[] {0, i}, new int[] {10, 2 * i});
+        play(new int[] {0, 4});
+        assertEquals(Symbol.X, model.outcome.get().winner());
+
+        assertFalse(game.agreeDraw());
+        assertEquals(Symbol.X, model.outcome.get().winner());
+        assertEquals(EndReason.FIVE, model.outcome.get().reason());
+    }
+
+    @Test
+    void newGameAfterAgreedDrawStartsFresh() {
+        play(new int[] {7, 7});
+        game.agreeDraw();
+        game.newGame();
+        assertFalse(model.isOver());
+        assertEquals(0, model.getTotalMoves());
+        assertTrue(game.tryMove(7, 7));
+    }
 }

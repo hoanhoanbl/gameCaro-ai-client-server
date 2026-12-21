@@ -50,6 +50,12 @@ public final class GameMessages {
     }
 
     public static Message rematchRequested(String fromName) { return new Message("REMATCH_REQUESTED", fromName); }
+    /** {@code DRAW_OFFERED|fromName}: đối thủ đề nghị hòa. */
+    public static Message drawOffered(String fromName) { return new Message("DRAW_OFFERED", fromName); }
+    /** {@code DRAW_DECLINED|byName}: đối thủ từ chối hòa. */
+    public static Message drawDeclined(String byName) { return new Message("DRAW_DECLINED", byName); }
+    /** {@code DRAW_CANCELLED}: đề nghị hòa đang chờ bị hủy do có nước đi mới. */
+    public static Message drawCancelled() { return new Message("DRAW_CANCELLED"); }
     public static Message chatMsg(String fromName, String text) { return new Message("CHAT_MSG", fromName, text); }
     public static Message backToLogin() { return new Message("BACK_TO_LOGIN"); }
     public static Message opponentLeftRoom() { return new Message("OPPONENT_LEFT_ROOM"); }

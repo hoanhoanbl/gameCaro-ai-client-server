@@ -95,6 +95,7 @@ public final class ResultDialog {
             case FULL -> "Bàn cờ đã kín, không ai có 5 quân.";
             case SURRENDER -> winner + " thắng do đối phương đầu hàng.";
             case LEFT -> winner + " thắng do đối phương rời ván.";
+            case AGREED -> "Hai bên đã đồng ý hòa.";
         };
     }
 
@@ -115,6 +116,7 @@ public final class ResultDialog {
             case SURRENDER -> win ? "Đối thủ đã đầu hàng." : "Bạn đã đầu hàng.";
             case LEFT -> win ? "Đối thủ đã thoát khỏi ván." : "Bạn đã rời ván.";
             case FULL -> "Bàn cờ đã kín, không ai có 5 quân.";
+            case AGREED -> "Hai bên đã đồng ý hòa.";
         };
     }
 }

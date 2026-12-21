@@ -53,7 +53,7 @@ public class HistoryDao {
                     opponent_name VARCHAR(32) NOT NULL,
                     my_symbol     ENUM('X','O') NOT NULL,
                     result        ENUM('WIN','LOSS','DRAW') NOT NULL,
-                    reason        ENUM('FIVE','SURRENDER','LEFT','FULL') NOT NULL,
+                    reason        ENUM('FIVE','SURRENDER','LEFT','FULL','AGREED') NOT NULL,
                     vs_bot        BOOLEAN NOT NULL DEFAULT FALSE,
                     bot_level     TINYINT NULL,
                     move_count    INT NOT NULL,
@@ -65,6 +65,14 @@ public class HistoryDao {
             ps.execute();
         } catch (SQLException e) {
             System.out.println("[DB] Không thể kiểm tra/tạo bảng match_history: " + e.getMessage());
+            return;
+        }
+        // Bảng tạo từ trước chưa có lý do AGREED (hòa theo thỏa thuận): mở rộng ENUM, chạy lại nhiều lần vẫn an toàn.
+        try (Connection c = db.getConnection(); PreparedStatement ps = c.prepareStatement(
+                "ALTER TABLE match_history MODIFY reason ENUM('FIVE','SURRENDER','LEFT','FULL','AGREED') NOT NULL")) {
+            ps.execute();
+        } catch (SQLException e) {
+            System.out.println("[DB] Không thể mở rộng cột reason của bảng match_history: " + e.getMessage());
         }
     }
 

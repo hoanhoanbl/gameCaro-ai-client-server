@@ -34,7 +34,7 @@ public class MatchDao {
                     vs_bot      BOOLEAN NOT NULL DEFAULT FALSE,
                     bot_level   TINYINT NULL,
                     winner      ENUM('X','O','DRAW') NOT NULL,
-                    reason      ENUM('FIVE','SURRENDER','LEFT','FULL') NOT NULL,
+                    reason      ENUM('FIVE','SURRENDER','LEFT','FULL','AGREED') NOT NULL,
                     move_count  INT NOT NULL,
                     started_at  DATETIME NOT NULL,
                     ended_at    DATETIME NOT NULL,
@@ -46,6 +46,14 @@ public class MatchDao {
             ps.execute();
         } catch (SQLException e) {
             System.out.println("[DB] Không thể kiểm tra/tạo bảng matches: " + e.getMessage());
+            return;
+        }
+        // Bảng tạo từ trước chưa có lý do AGREED (hòa theo thỏa thuận): mở rộng ENUM, chạy lại nhiều lần vẫn an toàn.
+        try (Connection c = db.getConnection(); PreparedStatement ps = c.prepareStatement(
+                "ALTER TABLE matches MODIFY reason ENUM('FIVE','SURRENDER','LEFT','FULL','AGREED') NOT NULL")) {
+            ps.execute();
+        } catch (SQLException e) {
+            System.out.println("[DB] Không thể mở rộng cột reason của bảng matches: " + e.getMessage());
         }
     }
 
@@ -57,7 +65,7 @@ public class MatchDao {
      * @param vsBot     true nếu đấu với Bot
      * @param botLevel  mức độ Bot (1..3), hoặc {@code null} nếu đấu với người
      * @param winner    {@code "X"}, {@code "O"}, hoặc {@code "DRAW"}
-     * @param reason    {@code "FIVE"}, {@code "SURRENDER"}, {@code "LEFT"}, hoặc {@code "FULL"}
+     * @param reason    {@code "FIVE"}, {@code "SURRENDER"}, {@code "LEFT"}, {@code "FULL"}, hoặc {@code "AGREED"}
      * @param moveCount tổng số nước đã đánh
      * @param startedAt thời điểm bắt đầu ván
      * @param endedAt   thời điểm kết thúc ván

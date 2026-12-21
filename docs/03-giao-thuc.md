@@ -100,6 +100,9 @@ public void show(Screen screen);
 | `MOVE` | `row\|col` | Trong ván, đến lượt | Cả hai nhận `MOVED` | `NO_GAME`, `NOT_YOUR_TURN`, `OUT_OF_BOARD`, `CELL_OCCUPIED` | GameCommandController (H) |
 | `SURRENDER` | — | Trong ván | Cả hai nhận `GAME_OVER` | `NO_GAME` | GameCommandController (H) |
 | `REMATCH` | — | Ván vừa kết thúc | Đối thủ nhận `REMATCH_REQUESTED`; khi cả hai đồng ý: `GAME_START` | `OPPONENT_GONE` | GameCommandController (H) |
+| `DRAW_OFFER` | — | Trong ván người–người | Đối thủ nhận `DRAW_OFFERED`. Mỗi bên tối đa 3 lần mỗi ván, một đề nghị chờ tại một thời điểm | `NO_GAME`, `DRAW_NOT_ALLOWED` (đấu máy), `DRAW_PENDING`, `DRAW_LIMIT` | GameCommandController (H) |
+| `DRAW_ACCEPT` | — | Có đề nghị hòa của đối thủ đang chờ | Cả hai nhận `GAME_OVER\|DRAW\|AGREED\|` | `NO_GAME`, `NO_DRAW_OFFER` | GameCommandController (H) |
+| `DRAW_DECLINE` | — | Có đề nghị hòa của đối thủ đang chờ | Người đề nghị nhận `DRAW_DECLINED`; ván tiếp tục | `NO_GAME`, `NO_DRAW_OFFER` | GameCommandController (H) |
 | `BACK_TO_LOBBY` | — | Ván đã kết thúc | Người đã đăng nhập: `ROOM_LIST`; đối thủ (nếu còn) nhận `OPPONENT_LEFT_ROOM`. Khách: `BACK_TO_LOGIN` | — | GameCommandController (H) |
 | `CHAT` | `text` | Trong phòng | Cả hai nhận `CHAT_MSG` | `NOT_IN_ROOM` | GameCommandController (H) |
 | `PING` | — | Bất kỳ | `PONG` | — | LobbyCommandController (P) |
@@ -118,8 +121,11 @@ public void show(Screen screen);
 | `ROOM_LEFT` | — | Đã rời phòng | WaitingController (P) |
 | `GAME_START` | `roomId\|mySymbol\|opponentName\|firstSymbol` | Bắt đầu ván | Lobby/WaitingController (P) → GameController (H) |
 | `MOVED` | `symbol\|row\|col\|nextSymbol` | Một nước đi hợp lệ | GameController (H) |
-| `GAME_OVER` | `winner\|reason\|cells` | `winner` = `X`/`O`/`DRAW`; `reason` = `FIVE`/`SURRENDER`/`LEFT`/`FULL`; `cells` = `r,c;r,c;…` (rỗng nếu không có) | GameController (H) |
+| `GAME_OVER` | `winner\|reason\|cells` | `winner` = `X`/`O`/`DRAW`; `reason` = `FIVE`/`SURRENDER`/`LEFT`/`FULL`/`AGREED`; `cells` = `r,c;r,c;…` (rỗng nếu không có) | GameController (H) |
 | `REMATCH_REQUESTED` | `fromName` | Đối thủ muốn chơi lại | GameController (H) |
+| `DRAW_OFFERED` | `fromName` | Đối thủ đề nghị hòa | GameController (H) |
+| `DRAW_DECLINED` | `byName` | Đối thủ từ chối hòa | GameController (H) |
+| `DRAW_CANCELLED` | — | Đề nghị hòa đang chờ bị hủy do có nước đi mới (gửi sau `MOVED`) | GameController (H) |
 | `OPPONENT_LEFT_ROOM` | — | Đối thủ về sảnh sau ván | GameController (H) |
 | `CHAT_MSG` | `fromName\|text` | Tin nhắn chat | ChatController (H) |
 | `ERROR` | `code\|message` | Lỗi | Màn hình hiện tại hiển thị |

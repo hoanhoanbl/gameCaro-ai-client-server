@@ -33,6 +33,7 @@ public record HistoryItem(
             case "SURRENDER" -> "Đầu hàng";
             case "LEFT" -> "Thoát trận";
             case "FULL" -> "Đầy bàn";
+            case "AGREED" -> "Hòa thuận";
             default -> reason;
         };
     }

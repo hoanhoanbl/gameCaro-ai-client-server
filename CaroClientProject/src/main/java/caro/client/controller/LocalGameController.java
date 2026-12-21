@@ -6,6 +6,7 @@ import javafx.beans.binding.Bindings;
 import javafx.fxml.FXML;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
+import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.Label;
 import javafx.scene.layout.HBox;
@@ -38,6 +39,7 @@ public class LocalGameController {
     @FXML private VBox replayBox;
     @FXML private Label replayStepLabel;
     @FXML private Button autoPlayBtn;
+    @FXML private Button drawButton;
 
     private final GameModel model = new GameModel();
     private final LocalGame game = new LocalGame(model);
@@ -54,6 +56,7 @@ public class LocalGameController {
                 () -> "Nước thứ " + model.getTotalMoves() + " · Xếp đủ 5 quân liên tiếp để thắng",
                 model.totalMovesProperty()));
         errorLabel.textProperty().bind(model.errorMessage);
+        drawButton.disableProperty().bind(model.outcome.isNotNull());   // hết ván thì không cầu hòa nữa
 
         replayBox.visibleProperty().bind(model.outcome.isNotNull());
         replayBox.managedProperty().bind(model.outcome.isNotNull());
@@ -104,6 +107,28 @@ public class LocalGameController {
     @FXML
     private void newGame() {
         if (confirmDiscard()) startNewGame();
+    }
+
+    /** Nút Cầu hòa: hỏi người còn lại, đồng ý thì kết thúc ván hòa; từ chối thì ván tiếp tục. */
+    @FXML
+    private void offerDraw() {
+        if (model.isOver()) return;
+        ButtonType accept = new ButtonType("Đồng ý hòa", ButtonBar.ButtonData.OK_DONE);
+        ButtonType decline = new ButtonType("Từ chối", ButtonBar.ButtonData.CANCEL_CLOSE);
+        Alert alert = new Alert(Alert.AlertType.CONFIRMATION,
+                "Một bên đề nghị hòa. Bên còn lại có đồng ý kết thúc ván với kết quả hòa không?", accept, decline);
+        Window owner = window();
+        if (owner != null) {
+            alert.initOwner(owner);
+            alert.initModality(Modality.WINDOW_MODAL);   // không chặn cửa sổ chính
+        }
+        alert.setTitle("Đề nghị hòa");
+        alert.setHeaderText("Cầu hòa");
+        Optional<ButtonType> res = alert.showAndWait();
+        if (res.isPresent() && res.get() == accept) {
+            stopAutoPlay();
+            game.agreeDraw();
+        }
     }
 
     @FXML

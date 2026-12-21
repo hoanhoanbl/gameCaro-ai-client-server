@@ -27,7 +27,7 @@ import java.util.Set;
 public class GameCommandController implements CommandController {
     private static final Set<Command> COMMANDS =
             EnumSet.of(Command.MOVE, Command.SURRENDER, Command.PLAY_BOT, Command.REMATCH, Command.BACK_TO_LOBBY,
-                    Command.CHAT);
+                    Command.CHAT, Command.DRAW_OFFER, Command.DRAW_ACCEPT, Command.DRAW_DECLINE);
     private static final int MIN_LEVEL = 1;
     private static final int MAX_LEVEL = 3;
 
@@ -57,6 +57,7 @@ public class GameCommandController implements CommandController {
             case REMATCH -> rematch(from, msg);
             case BACK_TO_LOBBY -> backToLobby(from, msg);
             case CHAT -> chat(from, msg);
+            case DRAW_OFFER, DRAW_ACCEPT, DRAW_DECLINE -> draw(from, msg);
             default -> from.send(ErrorMessages.error("BAD_MESSAGE", "Lệnh chưa được hỗ trợ: " + msg.command()));
         }
     }
@@ -77,6 +78,24 @@ public class GameCommandController implements CommandController {
         }
         GameSession session = sessionOf(from);
         if (session != null) session.handleMove(from, row, col);   // OUT_OF_BOARD, NOT_YOUR_TURN… do GameSession báo
+    }
+
+    /**
+     * {@code DRAW_OFFER}, {@code DRAW_ACCEPT}, {@code DRAW_DECLINE} (không tham số): cầu hòa giữa hai người chơi.
+     * Luật (một đề nghị chờ, giới hạn lần, không với máy) nằm trong {@link GameSession}.
+     */
+    private void draw(RemotePlayer from, Message msg) {
+        if (msg.argCount() != 0) {
+            from.send(ErrorMessages.error("BAD_MESSAGE", msg.command() + " không có tham số"));
+            return;
+        }
+        GameSession session = sessionOf(from);
+        if (session == null) return;
+        switch (Command.valueOf(msg.command())) {
+            case DRAW_OFFER -> session.handleDrawOffer(from);
+            case DRAW_ACCEPT -> session.handleDrawAccept(from);
+            default -> session.handleDrawDecline(from);
+        }
     }
 
     /** {@code SURRENDER}. */

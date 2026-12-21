@@ -36,4 +36,10 @@ public class ResultDialogTest {
         assertEquals("O có 5 quân liên tiếp.", ResultDialog.localReasonText(Symbol.O, EndReason.FIVE));
         assertEquals("Bàn cờ đã kín, không ai có 5 quân.", ResultDialog.localReasonText(null, EndReason.FULL));
     }
+
+    @Test
+    void agreedDrawReasons() {
+        assertEquals("Hai bên đã đồng ý hòa.", ResultDialog.reasonText(Result.DRAW, EndReason.AGREED));
+        assertEquals("Hai bên đã đồng ý hòa.", ResultDialog.localReasonText(null, EndReason.AGREED));
+    }
 }
