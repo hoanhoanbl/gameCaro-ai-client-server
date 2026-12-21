@@ -16,6 +16,7 @@ import javafx.stage.Window;
 import javafx.util.Duration;
 import caro.client.model.GameModel;
 import caro.client.model.LocalGame;
+import caro.client.model.TurnCountdown;
 import caro.client.view.BoardCanvas;
 import caro.client.view.ResultDialog;
 import caro.common.model.Symbol;
@@ -31,6 +32,7 @@ public class LocalGameController {
     @FXML private Label infoLabel;
     @FXML private Label turnLabel;
     @FXML private Label errorLabel;
+    @FXML private Label timerLabel;
     @FXML private Label moveCountLabel;
     @FXML private HBox playerXRow;
     @FXML private Label playerXTurnBadge;
@@ -45,6 +47,8 @@ public class LocalGameController {
     private final LocalGame game = new LocalGame(model);
     private boolean dialogOpen;
     private Timeline replayTimeline;
+    private final TurnCountdown countdown = new TurnCountdown();
+    private Timeline clockTimeline;
 
     @FXML
     public void initialize() {
@@ -53,8 +57,8 @@ public class LocalGameController {
 
         turnLabel.textProperty().bind(Bindings.createStringBinding(this::turnText, model.currentTurn, model.outcome));
         moveCountLabel.textProperty().bind(Bindings.createStringBinding(
-                () -> "Nước thứ " + model.getTotalMoves() + " · Xếp đủ 5 quân liên tiếp để thắng",
-                model.totalMovesProperty()));
+                () -> "Nước thứ " + model.getPlayedMoves() + " · Xếp đủ 5 quân liên tiếp để thắng",
+                model.playedMovesProperty()));
         errorLabel.textProperty().bind(model.errorMessage);
         drawButton.disableProperty().bind(model.outcome.isNotNull());   // hết ván thì không cầu hòa nữa
 
@@ -67,10 +71,44 @@ public class LocalGameController {
         model.currentTurn.addListener((obs, o, n) -> updatePlayerRows());
         model.outcome.addListener((obs, o, n) -> {
             updatePlayerRows();
-            if (n != null) showResultDialog();
+            if (n != null) {
+                countdown.stop();
+                showResultDialog();
+            }
         });
+        // Mỗi nước đi hoặc lượt bỏ qua làm số bước tăng → lượt mới có đủ 30 giây.
+        model.totalMovesProperty().addListener((obs, o, n) -> restartClock());
+        setupClock();
         updatePlayerRows();
         updateInfo();
+    }
+
+    /** Nhãn đếm ngược; mỗi giây trừ một giây, về 0 thì {@link LocalGame#skipTurn()}. */
+    private void setupClock() {
+        timerLabel.textProperty().bind(Bindings.createStringBinding(
+                countdown::text, countdown.secondsLeftProperty(), countdown.runningProperty()));
+        timerLabel.visibleProperty().bind(countdown.runningProperty());
+        timerLabel.managedProperty().bind(countdown.runningProperty());
+        countdown.secondsLeftProperty().addListener((obs, o, n) -> {
+            timerLabel.getStyleClass().remove("timer-label-urgent");
+            if (countdown.isRunning() && n.intValue() <= 5) timerLabel.getStyleClass().add("timer-label-urgent");
+        });
+        clockTimeline = new Timeline(new KeyFrame(Duration.seconds(1), e -> onClockTick()));
+        clockTimeline.setCycleCount(Timeline.INDEFINITE);
+        clockTimeline.play();
+        restartClock();
+    }
+
+    private void onClockTick() {
+        if (!countdown.isRunning()) return;
+        countdown.tick();
+        if (countdown.getSecondsLeft() == 0) game.skipTurn();   // đổi số bước → restartClock() hoặc outcome → dừng
+    }
+
+    /** Lượt mới: 30 giây; ván đã kết thúc thì dừng. */
+    private void restartClock() {
+        if (model.isOver()) countdown.stop();
+        else countdown.start(LocalGame.TURN_SECONDS);
     }
 
     private String turnText() {
@@ -127,7 +165,7 @@ public class LocalGameController {
         Optional<ButtonType> res = alert.showAndWait();
         if (res.isPresent() && res.get() == accept) {
             stopAutoPlay();
-            game.agreeDraw();
+            game.agreeDraw();   // outcome → dừng đồng hồ
         }
     }
 
@@ -136,6 +174,7 @@ public class LocalGameController {
         if (!confirmDiscard()) return;
         stopAutoPlay();
         game.swapFirstPlayer();
+        restartClock();
         updateInfo();
     }
 
@@ -155,11 +194,17 @@ public class LocalGameController {
     /** Dừng tua tự động khi cửa sổ đóng. */
     public void dispose() {
         stopAutoPlay();
+        if (clockTimeline != null) {
+            clockTimeline.stop();
+            clockTimeline = null;
+        }
+        countdown.stop();
     }
 
     private void startNewGame() {
         stopAutoPlay();
         game.newGame();
+        restartClock();
     }
 
     /** Hỏi trước khi bỏ ván đang dở (đã có nước và chưa kết thúc); ván trống hoặc đã xong thì không hỏi. */

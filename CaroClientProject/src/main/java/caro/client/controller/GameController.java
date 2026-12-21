@@ -19,6 +19,8 @@ import caro.client.app.SceneManager;
 import caro.client.model.ClientSession;
 import caro.client.model.GameInfo;
 import caro.client.model.GameModel;
+import caro.client.model.LocalGame;
+import caro.client.model.TurnCountdown;
 import caro.client.view.BoardCanvas;
 import caro.client.view.DrawOfferDialog;
 import caro.client.view.ResultDialog;
@@ -41,6 +43,7 @@ public class GameController {
     @FXML private Label infoLabel;
     @FXML private Label turnLabel;
     @FXML private Label errorLabel;
+    @FXML private Label timerLabel;
     @FXML private Node chat;
     @FXML private Region botSpacer;
     @FXML private Button surrenderButton;
@@ -67,6 +70,8 @@ public class GameController {
     private Dialog<Boolean> drawDialog;      // hộp thoại đối thủ đề nghị hòa đang mở, null nếu không có
     private final BooleanProperty drawPending = new SimpleBooleanProperty();   // mình đã đề nghị hòa, đang chờ trả lời
     private Timeline replayTimeline;
+    private final TurnCountdown countdown = new TurnCountdown();   // đếm ngược lượt hiện tại, đồng bộ theo TURN_TIMER
+    private Timeline clockTimeline;                                 // mỗi giây trừ một giây trên countdown
 
     @FXML
     public void initialize() {
@@ -108,10 +113,11 @@ public class GameController {
                 this::turnText, model.currentTurn, model.mySymbol, model.outcome));
         if (moveCountLabel != null) {
             moveCountLabel.textProperty().bind(Bindings.createStringBinding(
-                    () -> "Nước thứ " + model.getTotalMoves() + " · Xếp đủ 5 quân liên tiếp để thắng",
-                    model.totalMovesProperty()));
+                    () -> "Nước thứ " + model.getPlayedMoves() + " · Xếp đủ 5 quân liên tiếp để thắng",
+                    model.playedMovesProperty()));
         }
         errorLabel.textProperty().bind(model.errorMessage);
+        setupClock();
         if (drawButton != null) {
             if (spectator || vsBot) {   // khán giả chỉ xem; không cầu hòa với máy
                 drawButton.setVisible(false);
@@ -148,6 +154,8 @@ public class GameController {
                 .on(Command.ERROR, this::handleError)
                 .on(Command.GAME_OVER, this::handleGameOver)
                 .on(Command.GAME_START, this::handleGameStart)
+                .on(Command.TURN_TIMER, this::handleTurnTimer)
+                .on(Command.TURN_SKIPPED, this::handleTurnSkipped)
                 .on(Command.SPECTATE_START, this::handleSpectateStart)
                 .on(Command.REMATCH_REQUESTED, this::handleRematchRequested)
                 .on(Command.DRAW_OFFERED, this::handleDrawOffered)
@@ -157,6 +165,64 @@ public class GameController {
                 .on(Command.BACK_TO_LOGIN, msg -> leaveTo(screenAfter(Command.BACK_TO_LOGIN, model.isOver())))
                 .on(Command.ROOM_LIST, msg -> leaveTo(screenAfter(Command.ROOM_LIST, model.isOver())))
                 .bindTo(boardCanvas);
+    }
+
+    /** Nhãn đếm ngược bám theo {@link #countdown}; mỗi giây trừ một giây, dừng khi màn hình bị thay. */
+    private void setupClock() {
+        if (timerLabel != null) {
+            timerLabel.textProperty().bind(Bindings.createStringBinding(
+                    countdown::text, countdown.secondsLeftProperty(), countdown.runningProperty()));
+            timerLabel.visibleProperty().bind(countdown.runningProperty());
+            timerLabel.managedProperty().bind(countdown.runningProperty());
+            countdown.secondsLeftProperty().addListener((obs, o, n) -> {
+                boolean urgent = countdown.isRunning() && n.intValue() <= 5;
+                timerLabel.getStyleClass().remove("timer-label-urgent");
+                if (urgent) timerLabel.getStyleClass().add("timer-label-urgent");
+            });
+        }
+        clockTimeline = new Timeline(new KeyFrame(Duration.seconds(1), e -> {
+            if (boardCanvas.getScene() == null) stopClock();   // màn hình đã bị thay
+            else countdown.tick();
+        }));
+        clockTimeline.setCycleCount(Timeline.INDEFINITE);
+        clockTimeline.play();
+    }
+
+    private void stopClock() {
+        countdown.stop();
+        if (clockTimeline != null) {
+            clockTimeline.stop();
+            clockTimeline = null;
+        }
+    }
+
+    /** {@code TURN_TIMER|symbol|secondsLeft}: đồng bộ đếm ngược theo server. */
+    private void handleTurnTimer(Message msg) {
+        if (model.isOver()) return;
+        try {
+            if (msg.argCount() != 2) throw new IllegalArgumentException("cần 2 tham số");
+            Symbol.valueOf(msg.arg(0));
+            countdown.start(Integer.parseInt(msg.arg(1)));
+        } catch (IllegalArgumentException e) {   // gồm NumberFormatException
+            System.err.println("[GameController] TURN_TIMER sai định dạng: " + msg.format() + " (" + e.getMessage() + ")");
+        }
+    }
+
+    /** {@code TURN_SKIPPED|skipped|next|consecutive}: bên {@code skipped} hết giờ nên bị bỏ lượt. */
+    private void handleTurnSkipped(Message msg) {
+        if (model.isOver()) return;
+        try {
+            if (msg.argCount() != 3) throw new IllegalArgumentException("cần 3 tham số");
+            Symbol skipped = Symbol.valueOf(msg.arg(0));
+            Symbol next = Symbol.valueOf(msg.arg(1));
+            int consecutive = Integer.parseInt(msg.arg(2));
+            model.applySkip(skipped, next);
+            drawPending.set(false);   // bỏ lượt hủy mọi đề nghị hòa đang chờ
+            String who = spectator ? skipped.name() : (skipped == model.mySymbol.get() ? "Bạn" : "Đối thủ");
+            model.errorMessage.set(LocalGame.skipMessage(who, consecutive));
+        } catch (IllegalArgumentException e) {
+            System.err.println("[GameController] TURN_SKIPPED sai định dạng: " + msg.format() + " (" + e.getMessage() + ")");
+        }
     }
 
     private void updatePlayerRows() {
@@ -310,6 +376,7 @@ public class GameController {
         drawPending.set(false);
         closeDrawDialog();
         stopAutoPlay();
+        countdown.stop();   // TURN_TIMER của ván mới tới ngay sau GAME_START
         model.start(parseSymbol(info.mySymbol(), Symbol.X), info.opponentName(), parseSymbol(info.firstSymbol(), Symbol.X));
     }
 
@@ -326,6 +393,7 @@ public class GameController {
         specPlayerX = px;
         specPlayerO = po;
         stopAutoPlay();
+        countdown.stop();
         Symbol turnNow = parseSymbol(turn, Symbol.X);
         model.start(Symbol.X, "", turnNow);
         applyEncodedMoves(encodedMoves);
@@ -337,6 +405,13 @@ public class GameController {
         if (encodedMoves == null || encodedMoves.isBlank()) return;
         for (String part : encodedMoves.split(";")) {
             String[] p = part.split(",");
+            if (p.length == 2 && "SKIP".equals(p[0].trim())) {   // lượt bỏ qua do hết giờ
+                try {
+                    Symbol skipped = Symbol.valueOf(p[1].trim());
+                    model.applySkip(skipped, skipped == Symbol.X ? Symbol.O : Symbol.X);
+                } catch (IllegalArgumentException ignored) { }
+                continue;
+            }
             if (p.length != 3) continue;
             try {
                 Symbol sym = Symbol.valueOf(p[0].trim());
@@ -402,6 +477,7 @@ public class GameController {
             model.finish(winner, reason, cells);
             if (confirmDialog != null) confirmDialog.close();   // ván đã xong, không hỏi đầu hàng nữa
             drawPending.set(false);
+            countdown.stop();
             closeDrawDialog();                                   // ván đã xong, không hỏi hòa nữa
         } catch (IllegalArgumentException e) {   // gồm NumberFormatException
             System.err.println("[GameController] GAME_OVER sai định dạng: " + msg.format() + " (" + e.getMessage() + ")");
@@ -446,6 +522,7 @@ public class GameController {
 
     private void leaveTo(Screen screen) {
         if (screen == null) return;
+        stopClock();
         subscriptions.disposeAll();
         SceneManager.get().show(screen);
         // Sảnh không tự hỏi danh sách phòng khi mở; ROOM_LIST vừa nhận đã được dùng ở màn hình này.
@@ -530,6 +607,7 @@ public class GameController {
     @FXML
     private void back() {
         stopAutoPlay();
+        stopClock();
         if (confirmDialog != null) confirmDialog.close();
         closeDrawDialog();
         if (spectator) {

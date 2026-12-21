@@ -155,8 +155,8 @@ class DrawOfferTest {
 
         send(an, "MOVE|7|7");
 
-        assertEquals(List.of("MOVED|X|7|7|O", "DRAW_CANCELLED"), an.lines);
-        assertEquals(List.of("MOVED|X|7|7|O", "DRAW_CANCELLED"), binh.lines);
+        assertEquals(List.of("MOVED|X|7|7|O", "DRAW_CANCELLED", "TURN_TIMER|O|30"), an.lines);
+        assertEquals(List.of("MOVED|X|7|7|O", "DRAW_CANCELLED", "TURN_TIMER|O|30"), binh.lines);
         send(binh, "DRAW_ACCEPT");
         assertTrue(binh.last().startsWith("ERROR|NO_DRAW_OFFER|"));
         assertFalse(room.getSession().isFinished());

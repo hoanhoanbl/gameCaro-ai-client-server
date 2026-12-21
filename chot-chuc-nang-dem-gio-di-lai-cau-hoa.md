@@ -23,6 +23,7 @@ Các mục đánh dấu **(đề xuất)** là giá trị mới thêm sau phân 
 - Đánh hợp lệ thì chuyển lượt và bắt đầu đồng hồ mới. Bấm ô không hợp lệ không được đặt lại thời gian.
 - Với ván qua server, server quyết định hết giờ; client chỉ hiển thị đếm ngược. Server gửi **số giây còn lại** (không gửi mốc thời gian tuyệt đối, vì đồng hồ các máy có thể lệch nhau). Ván cùng một máy xử lý tại client.
 - Đồng hồ phải được hủy khi ván kết thúc, rời phòng hoặc mất kết nối.
+- **Đã cài đặt** trong change `openspec/changes/turn-clock`. Thông điệp mới: `TURN_TIMER|symbol|giây`, `TURN_SKIPPED|skipped|next|liênTiếp`; lượt bỏ qua mã hóa `SKIP,X` trong danh sách nước của khán giả.
 
 ### Chống treo máy (đề xuất)
 

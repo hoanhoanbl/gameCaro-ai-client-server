@@ -96,6 +96,7 @@ public final class ResultDialog {
             case SURRENDER -> winner + " thắng do đối phương đầu hàng.";
             case LEFT -> winner + " thắng do đối phương rời ván.";
             case AGREED -> "Hai bên đã đồng ý hòa.";
+            case TIMEOUT -> winner + " thắng do đối phương bỏ lượt 3 lần liên tiếp vì hết giờ.";
         };
     }
 
@@ -117,6 +118,7 @@ public final class ResultDialog {
             case LEFT -> win ? "Đối thủ đã thoát khỏi ván." : "Bạn đã rời ván.";
             case FULL -> "Bàn cờ đã kín, không ai có 5 quân.";
             case AGREED -> "Hai bên đã đồng ý hòa.";
+            case TIMEOUT -> win ? "Đối thủ bỏ lượt 3 lần liên tiếp vì hết giờ." : "Bạn bỏ lượt 3 lần liên tiếp vì hết giờ.";
         };
     }
 }

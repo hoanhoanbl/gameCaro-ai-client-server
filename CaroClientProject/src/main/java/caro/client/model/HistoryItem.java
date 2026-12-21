@@ -34,6 +34,7 @@ public record HistoryItem(
             case "LEFT" -> "Thoát trận";
             case "FULL" -> "Đầy bàn";
             case "AGREED" -> "Hòa thuận";
+            case "TIMEOUT" -> "Hết giờ";
             default -> reason;
         };
     }

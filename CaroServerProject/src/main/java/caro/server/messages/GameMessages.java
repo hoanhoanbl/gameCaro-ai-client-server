@@ -56,6 +56,14 @@ public final class GameMessages {
     public static Message drawDeclined(String byName) { return new Message("DRAW_DECLINED", byName); }
     /** {@code DRAW_CANCELLED}: đề nghị hòa đang chờ bị hủy do có nước đi mới. */
     public static Message drawCancelled() { return new Message("DRAW_CANCELLED"); }
+    /** {@code TURN_TIMER|symbol|secondsLeft}: bên {@code symbol} đang có {@code secondsLeft} giây để đánh. */
+    public static Message turnTimer(Symbol turn, int secondsLeft) {
+        return new Message("TURN_TIMER", turn.name(), String.valueOf(secondsLeft));
+    }
+    /** {@code TURN_SKIPPED|skipped|next|consecutive}: {@code skipped} hết giờ bị bỏ lượt lần thứ {@code consecutive} liên tiếp. */
+    public static Message turnSkipped(Symbol skipped, Symbol next, int consecutive) {
+        return new Message("TURN_SKIPPED", skipped.name(), next.name(), String.valueOf(consecutive));
+    }
     public static Message chatMsg(String fromName, String text) { return new Message("CHAT_MSG", fromName, text); }
     public static Message backToLogin() { return new Message("BACK_TO_LOGIN"); }
     public static Message opponentLeftRoom() { return new Message("OPPONENT_LEFT_ROOM"); }

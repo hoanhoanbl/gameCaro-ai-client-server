@@ -51,7 +51,27 @@ public class GameSession {
     private Symbol drawOfferedBy;             // != null khi có đề nghị hòa đang chờ trả lời
     private int drawOffersX, drawOffersO;     // số lần mỗi bên đã đề nghị trong ván này
 
+    /** Thời gian mỗi lượt (giây). */
+    public static final int TURN_SECONDS = 30;
+    /** Bỏ lượt liên tiếp chừng này lần thì thua ({@link EndReason#TIMEOUT}). */
+    public static final int MAX_CONSECUTIVE_SKIPS = 3;
+    private final TurnClock clock;            // null = không tính giờ
+    private final int turnSeconds;
+    private int turnSeq;                      // tăng mỗi lần bắt đầu/hủy lượt để bỏ qua tác vụ hết giờ cũ
+    private Runnable cancelTimer;             // hủy tác vụ hết giờ đang chờ, null nếu không có
+    private long turnDeadline;                // mốc hết giờ của lượt hiện tại (theo clock.nowMillis())
+    private int skipsX, skipsO;               // số lần bỏ lượt liên tiếp của mỗi bên
+
+    /** Ván không tính giờ (dùng cho test và nơi tạo session thủ công). */
     public GameSession(String roomId, Player x, Player o, GameEndListener listener, MatchRecorder recorder) {
+        this(roomId, x, o, listener, recorder, null, TURN_SECONDS);
+    }
+
+    public GameSession(String roomId, Player x, Player o, GameEndListener listener, MatchRecorder recorder,
+                       TurnClock clock, int turnSeconds) {
+        if (turnSeconds <= 0) throw new IllegalArgumentException("turnSeconds phải > 0");
+        this.clock = clock;
+        this.turnSeconds = turnSeconds;
         this.roomId = Objects.requireNonNull(roomId, "roomId");
         this.playerX = Objects.requireNonNull(x, "x");
         this.playerO = Objects.requireNonNull(o, "o");
@@ -65,9 +85,54 @@ public class GameSession {
             if (started) return;
             started = true;
             startedAt = Instant.now();
+            // Gửi trong khóa để nước đi/hết giờ không vượt mặt GAME_START và TURN_TIMER đầu tiên.
+            playerX.send(GameMessages.gameStart(roomId, Symbol.X, playerO.getName(), FIRST));
+            playerO.send(GameMessages.gameStart(roomId, Symbol.O, playerX.getName(), FIRST));
+            startTurnClock();
         }
-        playerX.send(GameMessages.gameStart(roomId, Symbol.X, playerO.getName(), FIRST));
-        playerO.send(GameMessages.gameStart(roomId, Symbol.O, playerX.getName(), FIRST));
+    }
+
+    /** Bắt đầu đồng hồ cho bên đang tới lượt và báo {@code TURN_TIMER} (gọi trong khóa). */
+    private void startTurnClock() {
+        if (clock == null) return;
+        if (cancelTimer != null) cancelTimer.run();
+        int seq = ++turnSeq;
+        long ms = turnSeconds * 1000L;
+        turnDeadline = clock.nowMillis() + ms;
+        cancelTimer = clock.schedule(() -> onTurnTimeout(seq), ms);
+        broadcast(GameMessages.turnTimer(turn, turnSeconds));
+    }
+
+    /** Hủy đồng hồ đang chạy; tác vụ đã lên lịch (nếu lỡ chạy) sẽ bị {@code turnSeq} loại (gọi trong khóa). */
+    private void stopTurnClock() {
+        turnSeq++;
+        if (cancelTimer != null) {
+            cancelTimer.run();
+            cancelTimer = null;
+        }
+    }
+
+    /**
+     * Hết giờ lượt {@code seq}: bỏ lượt (giữ nguyên bàn cờ), hoặc thua {@link EndReason#TIMEOUT} nếu đã bỏ lượt
+     * liên tiếp {@link #MAX_CONSECUTIVE_SKIPS} lần. Bỏ qua nếu lượt đó đã qua hoặc ván đã kết thúc.
+     */
+    private void onTurnTimeout(int seq) {
+        GameResult ended = null;
+        synchronized (this) {
+            if (seq != turnSeq || !started || result != null) return;
+            Symbol skipped = turn;
+            int consecutive = skipped == Symbol.X ? ++skipsX : ++skipsO;
+            if (consecutive >= MAX_CONSECUTIVE_SKIPS) {
+                ended = finish(GameResult.win(opposite(skipped), EndReason.TIMEOUT), true);
+            } else {
+                moveHistory.add("SKIP," + skipped.name());
+                turn = opposite(skipped);
+                broadcast(GameMessages.turnSkipped(skipped, turn, consecutive));
+                cancelDrawOffer();
+                startTurnClock();
+            }
+        }
+        if (ended != null) afterGameEnded(ended);
     }
 
     /**
@@ -98,6 +163,7 @@ public class GameSession {
             board.place(row, col, s);
             moveCount++;
             moveHistory.add(s.name() + "," + row + "," + col);
+            if (s == Symbol.X) skipsX = 0; else skipsO = 0;
             turn = opposite(s);
             broadcast(GameMessages.moved(s, row, col, turn));
             cancelDrawOffer();
@@ -108,6 +174,7 @@ public class GameSession {
             } else if (moveCount == Board.SIZE * Board.SIZE) {   // mỗi nước chiếm đúng 1 ô trống → đủ 225 nước là kín bàn
                 ended = finish(GameResult.draw(), true);
             } else {
+                startTurnClock();
                 return;
             }
         }
@@ -265,6 +332,7 @@ public class GameSession {
         rematchX = rematchO = false;
         drawOfferedBy = null;
         drawOffersX = drawOffersO = 0;
+        skipsX = skipsO = 0;
         startedAt = Instant.now();
         playerX.send(GameMessages.gameStart(roomId, Symbol.X, playerO.getName(), FIRST));
         playerO.send(GameMessages.gameStart(roomId, Symbol.O, playerX.getName(), FIRST));
@@ -274,6 +342,7 @@ public class GameSession {
                 sp.send(specMsg);
             }
         }
+        startTurnClock();
     }
 
     public synchronized boolean isFinished() { return result != null; }
@@ -310,6 +379,9 @@ public class GameSession {
         sp.send(GameMessages.spectateStart(roomId, playerX.getName(), playerO.getName(), turn.name(), encodedMoves));
         if (result != null) {
             sp.send(GameMessages.gameOver(result));
+        } else if (started && clock != null) {
+            long left = Math.max(0, turnDeadline - clock.nowMillis());
+            sp.send(GameMessages.turnTimer(turn, (int) ((left + 999) / 1000)));
         }
     }
 
@@ -329,6 +401,7 @@ public class GameSession {
     private GameResult finish(GameResult r, boolean notifyBoth) {
         result = r;
         drawOfferedBy = null;
+        stopTurnClock();
         if (notifyBoth) broadcast(GameMessages.gameOver(r));
         return r;
     }

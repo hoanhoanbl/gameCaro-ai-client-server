@@ -56,6 +56,16 @@
     -fx-text-fill: -ink;
 }
 
+.timer-label {
+    -fx-font-size: 16px;
+    -fx-font-weight: 700;
+    -fx-text-fill: -ink-muted;
+}
+
+.timer-label-urgent {
+    -fx-text-fill: #d93025;
+}
+
 .move-subtitle {
     -fx-font-size: 13px;
     -fx-text-fill: -ink-muted;

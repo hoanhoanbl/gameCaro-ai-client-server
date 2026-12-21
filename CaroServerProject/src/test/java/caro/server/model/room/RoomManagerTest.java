@@ -72,7 +72,7 @@ public class RoomManagerTest {
         assertTrue(botRoom.isVsBot());
         assertEquals(2, botRoom.getBotLevel());
         assertNotNull(botRoom.getSession());
-        assertEquals(1, human.sent.size());
+        assertEquals(2, human.sent.size());   // GAME_START + TURN_TIMER
         assertEquals("GAME_START", human.sent.get(0).command());
         assertEquals("X", human.sent.get(0).arg(1));
         assertEquals("BOT", human.sent.get(0).arg(2));
@@ -97,12 +97,12 @@ public class RoomManagerTest {
         assertFalse(room.isWaiting());
 
         // Cả 2 người chơi đều nhận GAME_START từ session.start()
-        assertEquals(1, p1.sent.size());
+        assertEquals(2, p1.sent.size());   // GAME_START + TURN_TIMER
         assertEquals("GAME_START", p1.sent.get(0).command());
         assertEquals("X", p1.sent.get(0).arg(1));
         assertEquals("GuestPlayer", p1.sent.get(0).arg(2));
 
-        assertEquals(1, p2.sent.size());
+        assertEquals(2, p2.sent.size());
         assertEquals("GAME_START", p2.sent.get(0).command());
         assertEquals("O", p2.sent.get(0).arg(1));
         assertEquals("HostPlayer", p2.sent.get(0).arg(2));

@@ -25,7 +25,13 @@ class RematchTest {
         final List<String> lines = new ArrayList<>();
         Client() { super(new ClientHandler(null, null)); }
         @Override public synchronized void send(Message msg) { lines.add(msg.format()); }
-        synchronized String last() { return lines.isEmpty() ? null : lines.get(lines.size() - 1); }
+        /** Dòng cuối, không tính {@code TURN_TIMER} (đồng bộ đồng hồ gửi kèm sau mỗi lượt). */
+        synchronized String last() {
+            for (int i = lines.size() - 1; i >= 0; i--) {
+                if (!lines.get(i).startsWith("TURN_TIMER|")) return lines.get(i);
+            }
+            return null;
+        }
         synchronized boolean any(Predicate<String> p) { return lines.stream().anyMatch(p); }
         synchronized void clear() { lines.clear(); }
     }
