@@ -39,6 +39,7 @@ public class CaroServer {
         HistoryDao historyDao = new HistoryDao(db);
         historyDao.ensureTable();
         RoomManager rooms = new RoomManager(new MySqlMatchRecorder(db));
+        Runtime.getRuntime().addShutdownHook(new Thread(rooms::commitPendingResults, "CaroServer-commit-results"));
         PlayerRegistry registry = new PlayerRegistry();
         CommandDispatcher dispatcher = new CommandDispatcher(auth, rooms, registry, matchDao);
         dispatcher.register(new GameCommandController(rooms));

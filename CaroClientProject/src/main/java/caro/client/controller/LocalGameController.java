@@ -42,6 +42,7 @@ public class LocalGameController {
     @FXML private Label replayStepLabel;
     @FXML private Button autoPlayBtn;
     @FXML private Button drawButton;
+    @FXML private Button undoButton;
 
     private final GameModel model = new GameModel();
     private final LocalGame game = new LocalGame(model);
@@ -61,6 +62,8 @@ public class LocalGameController {
                 model.playedMovesProperty()));
         errorLabel.textProperty().bind(model.errorMessage);
         drawButton.disableProperty().bind(model.outcome.isNotNull());   // hết ván thì không cầu hòa nữa
+        model.outcome.addListener((obs, o, n) -> refreshUndoButton());
+        model.playedMovesProperty().addListener((obs, o, n) -> refreshUndoButton());
 
         replayBox.visibleProperty().bind(model.outcome.isNotNull());
         replayBox.managedProperty().bind(model.outcome.isNotNull());
@@ -81,6 +84,22 @@ public class LocalGameController {
         setupClock();
         updatePlayerRows();
         updateInfo();
+        refreshUndoButton();
+    }
+
+    /** Nút Đi lại chỉ bật khi ván đang diễn ra, đã có nước và chưa đi lại lần nào. */
+    private void refreshUndoButton() {
+        if (undoButton != null) undoButton.setDisable(!game.canUndo());
+    }
+
+    /** Nút Đi lại: thu hồi nước vừa đánh ngay, không cần xin phép (một lần mỗi ván). */
+    @FXML
+    private void undo() {
+        stopAutoPlay();
+        if (game.undo()) {
+            model.errorMessage.set("Đã đi lại nước vừa đánh.");   // đổi số bước → restartClock()
+        }
+        refreshUndoButton();
     }
 
     /** Nhãn đếm ngược; mỗi giây trừ một giây, về 0 thì {@link LocalGame#skipTurn()}. */
@@ -176,6 +195,7 @@ public class LocalGameController {
         game.swapFirstPlayer();
         restartClock();
         updateInfo();
+        refreshUndoButton();
     }
 
     @FXML
@@ -205,6 +225,7 @@ public class LocalGameController {
         stopAutoPlay();
         game.newGame();
         restartClock();
+        refreshUndoButton();
     }
 
     /** Hỏi trước khi bỏ ván đang dở (đã có nước và chưa kết thúc); ván trống hoặc đã xong thì không hỏi. */

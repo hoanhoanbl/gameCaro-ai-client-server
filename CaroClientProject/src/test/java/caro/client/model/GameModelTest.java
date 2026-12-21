@@ -198,4 +198,82 @@ public class GameModelTest {
         m.start(Symbol.X, "", Symbol.X);
         assertEquals(0, m.getPlayedMoves());
     }
+
+    @Test
+    void undoRemovesLastStepsAndRebuildsBoard() {
+        GameModel m = new GameModel();
+        m.start(Symbol.X, "Bình", Symbol.X);
+        m.applyMove(Symbol.X, 7, 7, Symbol.O);
+        m.applyMove(Symbol.O, 7, 8, Symbol.X);
+        m.applyMove(Symbol.X, 8, 8, Symbol.O);
+        m.applyMove(Symbol.O, 8, 9, Symbol.X);
+
+        m.applyUndo(2, Symbol.X);
+
+        assertEquals(2, m.getTotalMoves());
+        assertEquals(2, m.getPlayedMoves());
+        assertEquals(2, m.getReplayStep());
+        assertEquals(Symbol.X, m.board.get(7, 7));
+        assertEquals(Symbol.O, m.board.get(7, 8));
+        assertEquals(Symbol.EMPTY, m.board.get(8, 8));
+        assertEquals(Symbol.EMPTY, m.board.get(8, 9));
+        assertEquals(new GameModel.Cell(7, 8), m.lastMove.get());
+        assertEquals(Symbol.X, m.currentTurn.get());
+        assertNull(m.outcome.get());
+    }
+
+    @Test
+    void undoCountsSkipsAsStepsButNotAsPlayedMoves() {
+        GameModel m = new GameModel();
+        m.start(Symbol.X, "Bình", Symbol.X);
+        m.applyMove(Symbol.X, 7, 7, Symbol.O);
+        m.applySkip(Symbol.O, Symbol.X);
+        assertEquals(2, m.stepsSinceLastMove());
+        assertEquals(Symbol.X, m.lastMover());
+
+        m.applyUndo(2, Symbol.X);
+        assertEquals(0, m.getTotalMoves());
+        assertEquals(0, m.getPlayedMoves());
+        assertEquals(Symbol.EMPTY, m.board.get(7, 7));
+        assertNull(m.lastMove.get());
+        assertEquals(0, m.stepsSinceLastMove());
+        assertNull(m.lastMover());
+    }
+
+    @Test
+    void undoReopensFinishedGame() {
+        GameModel m = new GameModel();
+        m.start(Symbol.X, "BOT", Symbol.X);
+        m.applyMove(Symbol.X, 7, 7, Symbol.O);
+        m.applyMove(Symbol.O, 7, 8, Symbol.X);
+        m.finish(Symbol.O, EndReason.FIVE, List.of(new GameModel.Cell(7, 8)));
+        assertTrue(m.isOver());
+
+        m.applyUndo(2, Symbol.X);
+        assertFalse(m.isOver());
+        assertTrue(m.isMyTurn());
+    }
+
+    @Test
+    void undoMoreThanHistoryClearsEverythingAndRejectsBadArguments() {
+        GameModel m = new GameModel();
+        m.start(Symbol.X, "", Symbol.X);
+        m.applyMove(Symbol.X, 7, 7, Symbol.O);
+        m.applyUndo(5, Symbol.X);
+        assertEquals(0, m.getTotalMoves());
+        assertThrows(IllegalArgumentException.class, () -> m.applyUndo(-1, Symbol.X));
+        assertThrows(IllegalArgumentException.class, () -> m.applyUndo(1, Symbol.EMPTY));
+        assertThrows(IllegalArgumentException.class, () -> m.applyUndo(1, null));
+    }
+
+    @Test
+    void hasMoveByIgnoresSkips() {
+        GameModel m = new GameModel();
+        m.start(Symbol.X, "", Symbol.X);
+        m.applySkip(Symbol.X, Symbol.O);
+        assertFalse(m.hasMoveBy(Symbol.X));
+        m.applyMove(Symbol.O, 7, 7, Symbol.X);
+        assertTrue(m.hasMoveBy(Symbol.O));
+        assertFalse(m.hasMoveBy(Symbol.X));
+    }
 }

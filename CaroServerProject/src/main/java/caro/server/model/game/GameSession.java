@@ -51,6 +51,16 @@ public class GameSession {
     private Symbol drawOfferedBy;             // != null khi có đề nghị hòa đang chờ trả lời
     private int drawOffersX, drawOffersO;     // số lần mỗi bên đã đề nghị trong ván này
 
+    private boolean undoUsed;                  // ván này đã đi lại thành công (một lần, chung hai bên)
+    private Symbol undoRequestedBy;           // != null khi có yêu cầu đi lại đang chờ đối thủ trả lời
+    private int version;                      // tăng mỗi lần đi lại để bot bỏ nước tính từ trước đó
+    private EndedGame pendingEnd;             // kết quả vừa chốt, chờ afterGameEnded xử lý; null nếu đã xử lý/bị hủy
+    private EndedGame deferred;               // bot thắng FIVE khi người còn quyền đi lại: chưa ghi lịch sử
+
+    /** Thông tin cần để ghi một ván vào lịch sử, chụp lúc kết thúc (tên và bên sẽ đổi khi chơi lại). */
+    private record EndedGame(String playerX, String playerO, boolean vsBot, int botLevel, boolean hasGuest,
+                             GameResult result, int moves, Instant startedAt, Instant endedAt) { }
+
     /** Thời gian mỗi lượt (giây). */
     public static final int TURN_SECONDS = 30;
     /** Bỏ lượt liên tiếp chừng này lần thì thua ({@link EndReason#TIMEOUT}). */
@@ -128,7 +138,7 @@ public class GameSession {
                 moveHistory.add("SKIP," + skipped.name());
                 turn = opposite(skipped);
                 broadcast(GameMessages.turnSkipped(skipped, turn, consecutive));
-                cancelDrawOffer();
+                cancelRequests();
                 startTurnClock();
             }
         }
@@ -140,8 +150,20 @@ public class GameSession {
      * Nước đúng → cả hai nhận {@code MOVED}; nếu ván kết thúc thì cả hai nhận thêm {@code GAME_OVER}.
      */
     public void handleMove(Player p, int row, int col) {
+        handleMove(p, row, col, ANY_VERSION);
+    }
+
+    /** Giá trị {@code expectedVersion} nghĩa là không kiểm tra phiên bản. */
+    private static final int ANY_VERSION = -1;
+
+    /**
+     * Như {@link #handleMove(Player, int, int)} nhưng bỏ qua lặng lẽ nếu ván đã đi lại kể từ khi {@code expectedVersion}
+     * được đọc (nước bot tính từ bàn cờ cũ).
+     */
+    public void handleMove(Player p, int row, int col, int expectedVersion) {
         GameResult ended;
         synchronized (this) {
+            if (expectedVersion != ANY_VERSION && expectedVersion != version) return;
             Symbol s = symbolOf(p);
             if (s == null || !started || result != null) {
                 p.send(ErrorMessages.error("NO_GAME", "Bạn không ở trong ván nào đang diễn ra"));
@@ -166,7 +188,7 @@ public class GameSession {
             if (s == Symbol.X) skipsX = 0; else skipsO = 0;
             turn = opposite(s);
             broadcast(GameMessages.moved(s, row, col, turn));
-            cancelDrawOffer();
+            cancelRequests();
 
             List<int[]> winLine = WinChecker.findWinLine(board, row, col);
             if (!winLine.isEmpty()) {
@@ -194,8 +216,8 @@ public class GameSession {
                 p.send(ErrorMessages.error("DRAW_NOT_ALLOWED", "Không thể cầu hòa với máy"));
                 return;
             }
-            if (drawOfferedBy != null) {
-                p.send(ErrorMessages.error("DRAW_PENDING", "Đang có một đề nghị hòa chờ trả lời"));
+            if (drawOfferedBy != null || undoRequestedBy != null) {
+                p.send(ErrorMessages.error("DRAW_PENDING", "Đang có một yêu cầu chờ trả lời"));
                 return;
             }
             if ((s == Symbol.X ? drawOffersX : drawOffersO) >= MAX_DRAW_OFFERS) {
@@ -249,14 +271,134 @@ public class GameSession {
         return true;
     }
 
-    /** Hủy đề nghị hòa đang chờ (nếu có) và báo cả hai người chơi (gọi trong khóa). */
-    private void cancelDrawOffer() {
-        if (drawOfferedBy == null) return;
-        drawOfferedBy = null;
-        Message cancelled = GameMessages.drawCancelled();
-        playerX.send(cancelled);
-        playerO.send(cancelled);
+    /** Hủy đề nghị hòa và yêu cầu đi lại đang chờ (nếu có), báo cả hai người chơi (gọi trong khóa). */
+    private void cancelRequests() {
+        if (drawOfferedBy != null) {
+            drawOfferedBy = null;
+            Message cancelled = GameMessages.drawCancelled();
+            playerX.send(cancelled);
+            playerO.send(cancelled);
+        }
+        if (undoRequestedBy != null) {
+            undoRequestedBy = null;
+            Message cancelled = GameMessages.undoCancelled();
+            playerX.send(cancelled);
+            playerO.send(cancelled);
+        }
     }
+
+    /**
+     * {@code UNDO_REQUEST}: xin đi lại. Đang đấu máy thì đi lại ngay; giữa hai người thì đối thủ nhận
+     * {@code UNDO_REQUESTED} và phải {@code UNDO_ACCEPT}. Ván đã kết thúc chỉ được đi lại khi máy thắng bằng
+     * {@link EndReason#FIVE}. Mỗi ván một lần, chung hai bên.
+     */
+    public void handleUndoRequest(Player p) {
+        synchronized (this) {
+            Symbol s = symbolOf(p);
+            if (s == null || !started) {
+                p.send(ErrorMessages.error("NO_GAME", "Bạn không ở trong ván nào"));
+                return;
+            }
+            Player other = playerOf(opposite(s));
+            if (p.isBot()) return;
+            if (undoUsed) {
+                p.send(ErrorMessages.error("UNDO_USED", "Ván này đã đi lại một lần rồi"));
+                return;
+            }
+            boolean over = result != null;
+            if (over && !(other.isBot() && result.reason() == EndReason.FIVE && result.winner() == opposite(s))) {
+                p.send(ErrorMessages.error("UNDO_NOT_ALLOWED", "Không thể đi lại sau khi ván kết thúc"));
+                return;
+            }
+            if (!over && (drawOfferedBy != null || undoRequestedBy != null)) {
+                p.send(ErrorMessages.error("UNDO_PENDING", "Đang có một yêu cầu chờ trả lời"));
+                return;
+            }
+            int from = lastMoveIndexOf(s);
+            if (from < 0) {
+                p.send(ErrorMessages.error("UNDO_NOTHING", "Bạn chưa đánh nước nào để đi lại"));
+                return;
+            }
+            if (over || other.isBot()) {
+                performUndo(s, from);
+            } else {
+                undoRequestedBy = s;
+                other.send(GameMessages.undoRequested(p.getName()));
+            }
+        }
+    }
+
+    /** {@code UNDO_ACCEPT}: đồng ý cho đối thủ đi lại. */
+    public void handleUndoAccept(Player p) {
+        synchronized (this) {
+            if (!hasUndoRequestToAnswer(p)) return;
+            Symbol requester = undoRequestedBy;
+            performUndo(requester, lastMoveIndexOf(requester));
+        }
+    }
+
+    /** {@code UNDO_DECLINE}: từ chối; người xin nhận {@code UNDO_DECLINED}, ván tiếp tục và vẫn còn quyền đi lại. */
+    public void handleUndoDecline(Player p) {
+        synchronized (this) {
+            if (!hasUndoRequestToAnswer(p)) return;
+            Player requester = playerOf(undoRequestedBy);
+            undoRequestedBy = null;
+            requester.send(GameMessages.undoDeclined(p.getName()));
+        }
+    }
+
+    /** true nếu có yêu cầu đi lại của đối thủ để {@code p} trả lời; ngược lại đã báo lỗi (gọi trong khóa). */
+    private boolean hasUndoRequestToAnswer(Player p) {
+        Symbol s = activeSymbol(p);
+        if (s == null) return false;
+        if (undoRequestedBy == null || undoRequestedBy == s) {
+            p.send(ErrorMessages.error("NO_UNDO_REQUEST", "Đối thủ chưa xin đi lại"));
+            return false;
+        }
+        return true;
+    }
+
+    /** Vị trí trong {@code moveHistory} của nước đánh thật gần nhất của {@code s}, hoặc -1 (gọi trong khóa). */
+    private int lastMoveIndexOf(Symbol s) {
+        String prefix = s.name() + ",";
+        for (int i = moveHistory.size() - 1; i >= 0; i--) {
+            String e = moveHistory.get(i);
+            if (e.startsWith(prefix) && !e.startsWith("SKIP")) return i;
+        }
+        return -1;
+    }
+
+    /**
+     * Thu hồi mọi mục từ {@code from} trở đi (gồm nước đáp lại và lượt bỏ qua), trả lượt cho {@code s}, mở lại ván
+     * nếu đã kết thúc (kết quả bị hủy, chưa ghi lịch sử), tính giờ lại (gọi trong khóa).
+     */
+    private void performUndo(Symbol s, int from) {
+        int steps = moveHistory.size() - from;
+        for (int i = moveHistory.size() - 1; i >= from; i--) {
+            String[] e = moveHistory.remove(i).split(",");
+            if (e.length == 3) {   // nước đánh thật: gỡ quân
+                board.place(Integer.parseInt(e[1]), Integer.parseInt(e[2]), Symbol.EMPTY);
+                moveCount--;
+            }
+        }
+        result = null;
+        pendingEnd = null;
+        deferred = null;
+        undoRequestedBy = null;
+        drawOfferedBy = null;
+        undoUsed = true;
+        version++;
+        turn = s;
+        skipsX = skipsO = 0;
+        broadcast(GameMessages.undone(s, steps, s));
+        startTurnClock();
+    }
+
+    /** Ván này đã đi lại thành công chưa. */
+    public synchronized boolean isUndoUsed() { return undoUsed; }
+
+    /** Số phiên bản, tăng mỗi lần đi lại. */
+    public synchronized int version() { return version; }
 
     /** {@code SURRENDER}: người còn lại thắng, cả hai nhận {@code GAME_OVER}. */
     public void handleSurrender(Player p) {
@@ -274,21 +416,28 @@ public class GameSession {
 
     /**
      * Người chơi mất kết nối (P gọi). Nếu ván đang diễn ra: người còn lại thắng với lý do {@code LEFT};
-     * chỉ người còn lại nhận {@code GAME_OVER} vì socket của người rời đã đóng. Ván đã kết thúc thì bỏ qua.
+     * chỉ người còn lại nhận {@code GAME_OVER} vì socket của người rời đã đóng. Ván đã kết thúc thì chỉ chốt kết quả đang chờ ghi (nếu có).
      */
     public void handleDisconnect(Player p) {
         GameResult ended;
+        EndedGame toCommit = null;
         synchronized (this) {
             Symbol s = symbolOf(p);
-            if (s == null || !started || result != null) return;
-            ended = finish(GameResult.win(opposite(s), EndReason.LEFT), false);
-            Message overMsg = GameMessages.gameOver(ended);
-            playerOf(opposite(s)).send(overMsg);
-            for (Player sp : spectators) {
-                sp.send(overMsg);
+            if (s == null || !started) return;
+            if (result != null) {   // ván đã xong: người rời là lúc chốt kết quả đang chờ (nếu có)
+                toCommit = takeDeferred();
+                ended = null;
+            } else {
+                ended = finish(GameResult.win(opposite(s), EndReason.LEFT), false);
+                Message overMsg = GameMessages.gameOver(ended);
+                playerOf(opposite(s)).send(overMsg);
+                for (Player sp : spectators) {
+                    sp.send(overMsg);
+                }
             }
         }
-        afterGameEnded(ended);
+        if (toCommit != null) record(toCommit);
+        if (ended != null) afterGameEnded(ended);
     }
 
     /**
@@ -297,6 +446,7 @@ public class GameSession {
      * ngay trong cùng phiên: đổi bên X/O, bàn trống, cả hai nhận {@code GAME_START}. Bấm lặp lại bị bỏ qua.
      */
     public void handleRematch(Player p) {
+        EndedGame toCommit = null;
         synchronized (this) {
             Symbol s = symbolOf(p);
             if (s == null || !started) {
@@ -312,11 +462,13 @@ public class GameSession {
 
             Player other = playerOf(opposite(s));
             if (other.isBot() || (rematchX && rematchO)) {
+                toCommit = takeDeferred();   // trước restart(): ván mới đổi bên và xóa trạng thái cũ
                 restart();
             } else {
                 other.send(GameMessages.rematchRequested(p.getName()));
             }
         }
+        if (toCommit != null) record(toCommit);
     }
 
     /** Ván mới cùng phòng, đổi bên (gọi trong khóa). GAME_START gửi trong khóa để bot đi trước không vượt mặt nó. */
@@ -332,6 +484,8 @@ public class GameSession {
         rematchX = rematchO = false;
         drawOfferedBy = null;
         drawOffersX = drawOffersO = 0;
+        undoUsed = false;
+        undoRequestedBy = null;
         skipsX = skipsO = 0;
         startedAt = Instant.now();
         playerX.send(GameMessages.gameStart(roomId, Symbol.X, playerO.getName(), FIRST));
@@ -401,33 +555,73 @@ public class GameSession {
     private GameResult finish(GameResult r, boolean notifyBoth) {
         result = r;
         drawOfferedBy = null;
+        undoRequestedBy = null;
         stopTurnClock();
+        Player bot = playerX.isBot() ? playerX : playerO.isBot() ? playerO : null;
+        pendingEnd = new EndedGame(playerX.getName(), playerO.getName(), bot != null,
+                bot instanceof BotPlayer b ? b.getLevel() : 0, playerX.isGuest() || playerO.isGuest(),
+                r, moveCount, startedAt, Instant.now());
         if (notifyBoth) broadcast(GameMessages.gameOver(r));
         return r;
     }
 
-    /** Ghi CSDL và báo listener, ngoài khóa. Lỗi ở đây chỉ log, không ảnh hưởng ván đã kết thúc. */
+    /**
+     * Ghi CSDL và báo listener, ngoài khóa. Bot thắng bằng 5 quân khi người chơi còn quyền đi lại thì chưa ghi
+     * (kết quả có thể bị hủy), chờ {@link #commitDeferred()}. Ván đã được mở lại bằng đi lại thì bỏ qua.
+     * Lỗi ở đây chỉ log, không ảnh hưởng ván đã kết thúc.
+     */
     private void afterGameEnded(GameResult r) {
-        Instant endedAt = Instant.now();
-        boolean hasGuest = playerX.isGuest() || playerO.isGuest();
-        if (recorder != null && !hasGuest) {
-            try {
-                Player bot = playerX.isBot() ? playerX : playerO.isBot() ? playerO : null;
-                int botLevel = bot instanceof BotPlayer b ? b.getLevel() : 0;
-                int moves;
-                synchronized (this) { moves = moveCount; }
-                recorder.record(playerX.getName(), playerO.getName(), bot != null, botLevel,
-                        r, moves, startedAt, endedAt);
-            } catch (RuntimeException e) {
-                System.out.println("[SERVER] Lỗi ghi kết quả ván " + roomId + ": " + e.getMessage());
+        EndedGame eg;
+        synchronized (this) {
+            eg = pendingEnd;
+            pendingEnd = null;
+            if (eg == null) return;   // đã đi lại trước khi tới đây
+            if (!undoUsed && !eg.hasGuest() && canUndoAfterEnd(eg.result(), eg.vsBot())) {
+                deferred = eg;
+                eg = null;
             }
         }
+        GameResult ended = r;
+        if (eg != null) record(eg);
         if (listener != null) {
             try {
-                listener.onGameEnded(this, r);
+                listener.onGameEnded(this, ended);
             } catch (RuntimeException e) {
                 System.out.println("[SERVER] Lỗi GameEndListener ván " + roomId + ": " + e.getMessage());
             }
+        }
+    }
+
+    /** Ván có bot mà bot thắng bằng 5 quân: người chơi còn có thể đi lại sau khi kết thúc. */
+    private boolean canUndoAfterEnd(GameResult r, boolean vsBot) {
+        if (!vsBot || r.reason() != EndReason.FIVE || r.winner() == null) return false;
+        return playerOf(r.winner()).isBot();
+    }
+
+    /** Lấy kết quả đang chờ chốt (một lần duy nhất), null nếu không có (gọi trong khóa). */
+    private EndedGame takeDeferred() {
+        EndedGame d = deferred;
+        deferred = null;
+        return d;
+    }
+
+    /**
+     * Chốt kết quả đang chờ ghi lịch sử (nếu có) khi người chơi rời ván hoặc server tắt. Gọi nhiều lần cũng chỉ
+     * ghi một lần.
+     */
+    public void commitDeferred() {
+        EndedGame d;
+        synchronized (this) { d = takeDeferred(); }
+        if (d != null) record(d);
+    }
+
+    private void record(EndedGame g) {
+        if (recorder == null || g.hasGuest()) return;
+        try {
+            recorder.record(g.playerX(), g.playerO(), g.vsBot(), g.botLevel(), g.result(), g.moves(),
+                    g.startedAt(), g.endedAt());
+        } catch (RuntimeException e) {
+            System.out.println("[SERVER] Lỗi ghi kết quả ván " + roomId + ": " + e.getMessage());
         }
     }
 }
