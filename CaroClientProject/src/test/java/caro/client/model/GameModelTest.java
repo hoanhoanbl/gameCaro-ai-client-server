@@ -170,4 +170,32 @@ public class GameModelTest {
         assertEquals(Symbol.X, m.board.get(8, 7));
         assertEquals(new GameModel.Cell(8, 7), m.lastMove.get());
     }
+
+    @Test
+    void skipChangesTurnNotBoardAndIsAReplayStep() {
+        GameModel m = new GameModel();
+        m.start(Symbol.X, "B", Symbol.X);
+        m.applyMove(Symbol.X, 7, 7, Symbol.O);
+        m.applySkip(Symbol.O, Symbol.X);
+        m.applyMove(Symbol.X, 7, 8, Symbol.O);
+
+        assertEquals(Symbol.O, m.currentTurn.get());
+        assertEquals(3, m.getTotalMoves());     // 2 nước + 1 lượt bỏ qua = 3 bước tua
+        assertEquals(2, m.getPlayedMoves());    // chỉ nước đánh thật
+        m.showStep(2);                          // sau lượt bỏ qua: bàn cờ như bước 1
+        assertEquals(Symbol.X, m.board.get(7, 7));
+        assertEquals(Symbol.EMPTY, m.board.get(7, 8));
+        assertEquals(7, m.lastMove.get().row());
+        m.showStep(3);
+        assertEquals(Symbol.X, m.board.get(7, 8));
+    }
+
+    @Test
+    void skipRejectsEmptySymbolAndStartResetsPlayedMoves() {
+        GameModel m = new GameModel();
+        assertThrows(IllegalArgumentException.class, () -> m.applySkip(Symbol.EMPTY, Symbol.X));
+        m.applyMove(Symbol.X, 7, 7, Symbol.O);
+        m.start(Symbol.X, "", Symbol.X);
+        assertEquals(0, m.getPlayedMoves());
+    }
 }

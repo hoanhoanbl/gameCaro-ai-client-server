@@ -63,7 +63,7 @@ public class BotPlayer implements Player {
     @Override
     public void send(Message msg) {
         String cmd = msg.command();
-        if ("MOVED".equals(cmd) || "GAME_START".equals(cmd)) schedule();
+        if ("MOVED".equals(cmd) || "GAME_START".equals(cmd) || "TURN_SKIPPED".equals(cmd)) schedule();
     }
 
     /** Đặt lịch một lần tính nước nếu chưa có lần nào đang chạy. */

@@ -16,8 +16,13 @@ import java.util.List;
  * {@code model.currentTurn} để {@code BoardCanvas} vẽ quân xem trước đúng X hoặc O.
  */
 public class LocalGame {
+    /** Thời gian mỗi lượt (giây) và số lần bỏ lượt liên tiếp dẫn tới thua, giống ván online. */
+    public static final int TURN_SECONDS = 30;
+    public static final int MAX_CONSECUTIVE_SKIPS = 3;
+
     private final GameModel model;
     private Symbol firstPlayer = Symbol.X;
+    private int skipsX, skipsO;   // số lần bỏ lượt liên tiếp của mỗi bên
 
     public LocalGame(GameModel model) {
         this.model = model;
@@ -30,6 +35,7 @@ public class LocalGame {
 
     /** Bàn trống, người đi trước hiện tại cầm lượt. */
     public void newGame() {
+        skipsX = skipsO = 0;
         model.start(firstPlayer, "", firstPlayer);
     }
 
@@ -41,7 +47,7 @@ public class LocalGame {
 
     /** Ván đang dở: chưa kết thúc và đã có ít nhất một nước. */
     public boolean isInProgress() {
-        return !model.isOver() && model.getTotalMoves() > 0;
+        return !model.isOver() && model.getPlayedMoves() > 0;
     }
 
     /**
@@ -62,6 +68,7 @@ public class LocalGame {
 
         Symbol turn = model.currentTurn.get();
         Symbol next = other(turn);
+        if (turn == Symbol.X) skipsX = 0; else skipsO = 0;   // đánh nước hợp lệ → bỏ lượt liên tiếp về 0
         model.applyMove(turn, row, col, next);
         model.mySymbol.set(next);
 
@@ -86,6 +93,36 @@ public class LocalGame {
         if (model.isOver()) return false;
         model.finish(null, EndReason.AGREED, List.of());
         return true;
+    }
+
+    /**
+     * Bên đang tới lượt hết {@link #TURN_SECONDS} giây: bỏ lượt (bàn cờ giữ nguyên, lượt chuyển cho bên kia).
+     * Bỏ lượt liên tiếp {@link #MAX_CONSECUTIVE_SKIPS} lần thì bên đó thua với lý do {@link EndReason#TIMEOUT}.
+     *
+     * @return false nếu ván đã kết thúc
+     */
+    public boolean skipTurn() {
+        if (model.isOver()) return false;
+        Symbol turn = model.currentTurn.get();
+        int consecutive = turn == Symbol.X ? ++skipsX : ++skipsO;
+        if (consecutive >= MAX_CONSECUTIVE_SKIPS) {
+            model.finish(other(turn), EndReason.TIMEOUT, List.of());
+            return true;
+        }
+        Symbol next = other(turn);
+        model.applySkip(turn, next);
+        model.mySymbol.set(next);
+        model.errorMessage.set(skipMessage(turn.name(), consecutive));
+        return true;
+    }
+
+    /** Số lần bỏ lượt liên tiếp hiện tại của {@code s}. */
+    public int consecutiveSkips(Symbol s) { return s == Symbol.X ? skipsX : skipsO; }
+
+    /** Thông báo bỏ lượt dùng chung cho ván cùng một máy và ván online. */
+    public static String skipMessage(String who, int consecutive) {
+        String text = who + " hết giờ, bị bỏ lượt (" + consecutive + "/" + MAX_CONSECUTIVE_SKIPS + ").";
+        return consecutive == MAX_CONSECUTIVE_SKIPS - 1 ? text + " Bỏ thêm một lần nữa sẽ thua!" : text;
     }
 
     private static Symbol other(Symbol s) {

@@ -57,6 +57,7 @@
             <!-- Trạng thái lượt đi & số nước -->
             <VBox spacing="2">
                 <Label fx:id="turnLabel" text="Đến lượt X" styleClass="turn-label" wrapText="true"/>
+                <Label fx:id="timerLabel" styleClass="timer-label"/>
                 <Label fx:id="moveCountLabel" text="Nước thứ 0 · Xếp đủ 5 quân liên tiếp để thắng" styleClass="move-subtitle" wrapText="true"/>
                 <Label fx:id="errorLabel" styleClass="error-label" wrapText="true"/>
             </VBox>

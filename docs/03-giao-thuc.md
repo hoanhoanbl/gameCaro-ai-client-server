@@ -121,11 +121,13 @@ public void show(Screen screen);
 | `ROOM_LEFT` | — | Đã rời phòng | WaitingController (P) |
 | `GAME_START` | `roomId\|mySymbol\|opponentName\|firstSymbol` | Bắt đầu ván | Lobby/WaitingController (P) → GameController (H) |
 | `MOVED` | `symbol\|row\|col\|nextSymbol` | Một nước đi hợp lệ | GameController (H) |
-| `GAME_OVER` | `winner\|reason\|cells` | `winner` = `X`/`O`/`DRAW`; `reason` = `FIVE`/`SURRENDER`/`LEFT`/`FULL`/`AGREED`; `cells` = `r,c;r,c;…` (rỗng nếu không có) | GameController (H) |
+| `GAME_OVER` | `winner\|reason\|cells` | `winner` = `X`/`O`/`DRAW`; `reason` = `FIVE`/`SURRENDER`/`LEFT`/`FULL`/`AGREED`/`TIMEOUT`; `cells` = `r,c;r,c;…` (rỗng nếu không có) | GameController (H) |
 | `REMATCH_REQUESTED` | `fromName` | Đối thủ muốn chơi lại | GameController (H) |
 | `DRAW_OFFERED` | `fromName` | Đối thủ đề nghị hòa | GameController (H) |
 | `DRAW_DECLINED` | `byName` | Đối thủ từ chối hòa | GameController (H) |
 | `DRAW_CANCELLED` | — | Đề nghị hòa đang chờ bị hủy do có nước đi mới (gửi sau `MOVED`) | GameController (H) |
+| `TURN_TIMER` | `symbol\|secondsLeft` | Bên `symbol` có `secondsLeft` giây để đánh (gửi ngay sau `GAME_START`, `MOVED`, `TURN_SKIPPED`; khán giả vào giữa ván nhận số giây còn lại). Mỗi lượt 30 giây; client chỉ đếm ngược để hiển thị | GameController (H) |
+| `TURN_SKIPPED` | `skipped\|next\|consecutive` | `skipped` hết giờ bị bỏ lượt (bàn cờ giữ nguyên, lượt sang `next`), lần thứ `consecutive` liên tiếp. Lần thứ 3 thì thay bằng `GAME_OVER\|<đối thủ>\|TIMEOUT\|`. Hủy đề nghị hòa đang chờ | GameController (H) |
 | `OPPONENT_LEFT_ROOM` | — | Đối thủ về sảnh sau ván | GameController (H) |
 | `CHAT_MSG` | `fromName\|text` | Tin nhắn chat | ChatController (H) |
 | `ERROR` | `code\|message` | Lỗi | Màn hình hiện tại hiển thị |

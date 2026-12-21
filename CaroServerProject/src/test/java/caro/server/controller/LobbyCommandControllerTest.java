@@ -30,8 +30,12 @@ public class LobbyCommandControllerTest {
         @Override public boolean isLoggedIn() { return true; }
         @Override public synchronized void send(Message msg) { inbox.add(msg); }
 
-        Message last() {
-            return inbox.isEmpty() ? null : inbox.get(inbox.size() - 1);
+        /** Thông điệp cuối, không tính {@code TURN_TIMER} (đồng bộ đồng hồ gửi kèm sau mỗi lượt). */
+        synchronized Message last() {
+            for (int i = inbox.size() - 1; i >= 0; i--) {
+                if (!"TURN_TIMER".equals(inbox.get(i).command())) return inbox.get(i);
+            }
+            return null;
         }
     }
 
