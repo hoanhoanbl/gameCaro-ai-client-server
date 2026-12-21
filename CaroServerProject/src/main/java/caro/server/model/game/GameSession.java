@@ -13,8 +13,11 @@ import caro.server.model.dao.MatchRecorder;
 import caro.server.model.player.Player;
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Trọng tài một ván cờ (FE-09). Là nơi duy nhất quyết định nước đi hợp lệ và thắng/thua/hòa (R7).
@@ -40,6 +43,8 @@ public class GameSession {
     private GameResult result;          // != null khi ván đã kết thúc
     private Instant startedAt;
     private boolean rematchX, rematchO;   // ai đã bấm Chơi lại sau ván vừa rồi
+    private final List<String> moveHistory = new ArrayList<>();
+    private final Set<Player> spectators = ConcurrentHashMap.newKeySet();
 
     public GameSession(String roomId, Player x, Player o, GameEndListener listener, MatchRecorder recorder) {
         this.roomId = Objects.requireNonNull(roomId, "roomId");
@@ -87,6 +92,7 @@ public class GameSession {
 
             board.place(row, col, s);
             moveCount++;
+            moveHistory.add(s.name() + "," + row + "," + col);
             turn = opposite(s);
             broadcast(GameMessages.moved(s, row, col, turn));
 
@@ -126,7 +132,11 @@ public class GameSession {
             Symbol s = symbolOf(p);
             if (s == null || !started || result != null) return;
             ended = finish(GameResult.win(opposite(s), EndReason.LEFT), false);
-            playerOf(opposite(s)).send(GameMessages.gameOver(ended));
+            Message overMsg = GameMessages.gameOver(ended);
+            playerOf(opposite(s)).send(overMsg);
+            for (Player sp : spectators) {
+                sp.send(overMsg);
+            }
         }
         afterGameEnded(ended);
     }
@@ -165,6 +175,7 @@ public class GameSession {
         playerX = playerO;
         playerO = oldX;
         board = new Board();
+        moveHistory.clear();
         turn = FIRST;
         moveCount = 0;
         result = null;
@@ -172,6 +183,12 @@ public class GameSession {
         startedAt = Instant.now();
         playerX.send(GameMessages.gameStart(roomId, Symbol.X, playerO.getName(), FIRST));
         playerO.send(GameMessages.gameStart(roomId, Symbol.O, playerX.getName(), FIRST));
+        if (!spectators.isEmpty()) {
+            Message specMsg = GameMessages.spectateStart(roomId, playerX.getName(), playerO.getName(), FIRST.name(), "");
+            for (Player sp : spectators) {
+                sp.send(specMsg);
+            }
+        }
     }
 
     public synchronized boolean isFinished() { return result != null; }
@@ -201,9 +218,26 @@ public class GameSession {
 
     private static Symbol opposite(Symbol s) { return s == Symbol.X ? Symbol.O : Symbol.X; }
 
+    public synchronized void addSpectator(Player sp) {
+        if (sp == null) return;
+        spectators.add(sp);
+        String encodedMoves = String.join(";", moveHistory);
+        sp.send(GameMessages.spectateStart(roomId, playerX.getName(), playerO.getName(), turn.name(), encodedMoves));
+        if (result != null) {
+            sp.send(GameMessages.gameOver(result));
+        }
+    }
+
+    public void removeSpectator(Player sp) {
+        if (sp != null) spectators.remove(sp);
+    }
+
     private void broadcast(Message msg) {
         playerX.send(msg);
         playerO.send(msg);
+        for (Player sp : spectators) {
+            sp.send(msg);
+        }
     }
 
     /** Chốt kết quả (gọi trong khóa). {@code notifyBoth}: gửi GAME_OVER cho cả hai. */

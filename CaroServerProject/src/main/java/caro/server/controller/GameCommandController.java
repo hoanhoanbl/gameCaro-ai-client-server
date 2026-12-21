@@ -172,7 +172,11 @@ public class GameCommandController implements CommandController {
         if (!room.isVsBot()) {
             Player other = from.equals(room.getPlayerX()) ? room.getPlayerO() : room.getPlayerX();
             if (other != null) other.send(GameMessages.opponentLeftRoom());
+            for (Player sp : room.getSpectators()) {
+                sp.send(GameMessages.opponentLeftRoom());
+            }
         }
+        room.clearSpectators();
         if (from.isGuest()) {
             from.logout();
             from.send(GameMessages.backToLogin());
@@ -205,6 +209,9 @@ public class GameCommandController implements CommandController {
         Message out = GameMessages.chatMsg(from.getName(), text);
         for (Player p : new Player[] { room.getPlayerX(), room.getPlayerO() }) {
             if (p != null && !p.isBot()) p.send(out);
+        }
+        for (Player sp : room.getSpectators()) {
+            sp.send(out);
         }
     }
 
