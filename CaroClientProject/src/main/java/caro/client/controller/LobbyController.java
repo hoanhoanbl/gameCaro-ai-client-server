@@ -10,6 +10,7 @@ import caro.client.model.HistoryItem;
 import caro.client.model.LobbyModel;
 import caro.client.model.RoomInfo;
 import caro.client.model.User;
+import caro.client.view.InviteDialog;
 import caro.client.view.SymbolIcon;
 import caro.common.protocol.Command;
 import caro.common.protocol.Message;
@@ -754,22 +755,12 @@ public class LobbyController {
         String roomId = msg.arg(0);
         String fromUser = msg.arg(1);
 
-        Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
-        if (roomsTable.getScene() != null) {
-            alert.initOwner(roomsTable.getScene().getWindow());
-        }
-        alert.setTitle("Lời mời chơi Cờ Caro");
-        alert.setHeaderText("Bạn nhận được lời mời vào phòng " + roomId);
-        alert.setContentText("Người bạn '" + fromUser + "' đang chờ bạn trong phòng " + roomId + ". Tham gia ngay?");
-
-        ButtonType joinBtn = new ButtonType("Tham gia", ButtonBar.ButtonData.OK_DONE);
-        ButtonType declineBtn = new ButtonType("Từ chối", ButtonBar.ButtonData.CANCEL_CLOSE);
-        alert.getButtonTypes().setAll(joinBtn, declineBtn);
-
-        Optional<ButtonType> choice = alert.showAndWait();
-        if (choice.isPresent() && choice.get() == joinBtn) {
-            ClientSession.get().send(new Message(Command.JOIN_ROOM.name(), roomId));
-        }
+        javafx.stage.Window owner = roomsTable.getScene() != null ? roomsTable.getScene().getWindow() : null;
+        InviteDialog.show(owner, roomId, fromUser, accepted -> {
+            if (accepted) {
+                ClientSession.get().send(new Message(Command.JOIN_ROOM.name(), roomId));
+            }
+        });
     }
 
     private void onHistoryList(Message msg) {
