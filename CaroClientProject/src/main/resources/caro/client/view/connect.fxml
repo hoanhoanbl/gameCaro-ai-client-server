@@ -40,6 +40,12 @@
                                 maxWidth="Infinity" styleClass="btn-outline"/>
                         <Label text="Dùng localhost khi máy chủ chạy trên máy này." wrapText="true" styleClass="caption-text"/>
                     </VBox>
+
+                    <VBox spacing="10" styleClass="entry-divider">
+                        <Button fx:id="localGameButton" text="Chơi 2 người trên máy này" onAction="#handleLocalGame"
+                                maxWidth="Infinity" styleClass="btn-outline"/>
+                        <Label text="Không cần máy chủ: hai người thay phiên đánh X và O trên một bàn cờ." wrapText="true" styleClass="caption-text"/>
+                    </VBox>
                 </VBox>
             </HBox>
         </StackPane>

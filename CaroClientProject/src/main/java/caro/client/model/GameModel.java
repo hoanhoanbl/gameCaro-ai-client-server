@@ -17,6 +17,7 @@ import java.util.List;
  * Trạng thái ván cờ phía client. Chỉ phản ánh những gì server báo về ({@code GAME_START},
  * {@code MOVED}, {@code ERROR}, {@code GAME_OVER}); không tự kiểm tra luật hay kết luận thắng thua (R7).
  * View lắng nghe các property để tự vẽ lại (R3).
+ * Khi chơi 2 người trên một máy, {@link LocalGame} kiểm tra luật rồi gọi đúng các hàm này thay cho server.
  */
 public class GameModel {
     /** Một ô trên bàn. */

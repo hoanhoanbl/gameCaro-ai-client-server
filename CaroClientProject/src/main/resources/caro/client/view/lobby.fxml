@@ -45,7 +45,7 @@
             <!-- CỘT TRÁI -->
             <VBox spacing="20" HBox.hgrow="ALWAYS">
 
-                <!-- Hai card chế độ chơi: cao bằng nhau, nút thẳng hàng ở đáy -->
+                <!-- Ba card chế độ chơi: cao bằng nhau, nút thẳng hàng ở đáy -->
                 <HBox spacing="20">
                     <VBox spacing="14" HBox.hgrow="ALWAYS" prefWidth="100" styleClass="card, mode-card">
                         <HBox alignment="CENTER_LEFT" spacing="12">
@@ -78,6 +78,21 @@
                             <ComboBox fx:id="difficultyComboBox" HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
                             <Button text="Bắt đầu" onAction="#handlePlayWithBot" styleClass="btn-primary" minWidth="110"/>
                         </HBox>
+                    </VBox>
+
+                    <VBox spacing="14" HBox.hgrow="ALWAYS" prefWidth="100" styleClass="card, mode-card">
+                        <HBox alignment="CENTER_LEFT" spacing="12">
+                            <StackPane styleClass="mode-icon, mode-icon-local">
+                                <SVGPath content="M3 4h18v12H3z M8 20h8 M12 16v4"
+                                         fill="TRANSPARENT" stroke="#C8283C" strokeWidth="2" strokeLineCap="ROUND" strokeLineJoin="ROUND"/>
+                            </StackPane>
+                            <VBox spacing="2" HBox.hgrow="ALWAYS" minWidth="0">
+                                <Label text="2 người một máy" styleClass="block-title" wrapText="true" minHeight="-Infinity"/>
+                                <Label text="Thay phiên đánh X và O, không cần mạng" styleClass="caption-text" wrapText="true" minHeight="-Infinity"/>
+                            </VBox>
+                        </HBox>
+                        <Region VBox.vgrow="ALWAYS"/>
+                        <Button text="Mở bàn cờ" onAction="#handlePlayLocal" maxWidth="Infinity" styleClass="btn-primary"/>
                     </VBox>
                 </HBox>
 

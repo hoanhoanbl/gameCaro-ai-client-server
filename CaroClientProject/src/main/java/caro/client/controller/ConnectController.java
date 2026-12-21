@@ -7,6 +7,7 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.HBox;
+import caro.client.app.LocalGameWindow;
 import caro.client.app.SceneManager;
 import caro.client.app.Screen;
 import caro.client.net.NetworkClient;
@@ -80,6 +81,12 @@ public class ConnectController {
         }, "CaroClient-Discover");
         t.setDaemon(true);
         t.start();
+    }
+
+    /** Mở ván hai người trên máy này trong cửa sổ riêng; không cần kết nối server. */
+    @FXML
+    private void handleLocalGame() {
+        LocalGameWindow.open(hostField.getScene() == null ? null : hostField.getScene().getWindow());
     }
 
     private void onDiscoverResult(Optional<DiscoveredServer> found) {
