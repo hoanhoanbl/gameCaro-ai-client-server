@@ -47,7 +47,7 @@ public class CaroServer {
         FriendCommandController friendController = new FriendCommandController(playerDao, friendDao, registry, rooms);
         dispatcher.register(friendController);
         dispatcher.setOnPresenceChanged(friendController::notifyFriendsStatusChanged);
-        dispatcher.register(new HistoryCommandController(playerDao, historyDao));
+        dispatcher.register(new HistoryCommandController(playerDao, historyDao, matchDao));
 
         Thread udpThread = new Thread(new DiscoveryResponder(config.port), "CaroServer-UDP-Discovery");
         udpThread.setDaemon(true);

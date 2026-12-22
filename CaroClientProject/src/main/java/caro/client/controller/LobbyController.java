@@ -140,12 +140,14 @@ public class LobbyController {
                 .on(Command.ROOM_INVITE, this::onRoomInvite)
                 .on(Command.HISTORY_LIST, this::onHistoryList)
                 .on(Command.HISTORY_DELETED, this::onHistoryDeleted)
+                .on(Command.STATS_UPDATED, this::onStatsUpdated)
                 .on(Command.ERROR, this::onError)
                 .bindTo(roomsTable);
 
         handleRefresh();
         handleRefreshFriends();
         handleRefreshHistory();
+        handleRefreshStats();
     }
 
     // ------------------------------------------------------------------ Header & thống kê
@@ -798,6 +800,26 @@ public class LobbyController {
         for (HistoryItem h : lobbyModel.getHistory()) validIds.add(h.id());
         checkedHistoryIds.retainAll(validIds);
         updateDeleteButtons();
+    }
+
+    private void handleRefreshStats() {
+        if (!ClientSession.get().isGuest()) {
+            ClientSession.get().send(new Message(Command.GET_STATS.name()));
+        }
+    }
+
+    private void onStatsUpdated(Message msg) {
+        if (msg.argCount() < 3) return;
+        try {
+            int wins = Integer.parseInt(msg.arg(0).trim());
+            int losses = Integer.parseInt(msg.arg(1).trim());
+            int draws = Integer.parseInt(msg.arg(2).trim());
+            User user = ClientSession.get().getUser();
+            if (user != null) {
+                user.setStats(wins, losses, draws);
+            }
+            applyStats(wins, losses, draws);
+        } catch (NumberFormatException ignored) { }
     }
 
     private void onHistoryDeleted(Message msg) {
