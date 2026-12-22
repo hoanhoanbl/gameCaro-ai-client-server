@@ -185,4 +185,38 @@ class BotPlayerTest {
         assertEquals(1, os);
         assertEquals(Symbol.X, session.currentTurn());
     }
+
+    @Test
+    void moveComputedBeforeUndoIsDropped() {
+        GameSession[] holder = new GameSession[1];
+        // Trong lúc bot "tính", người chơi đi lại: nước tính xong thuộc phiên bản cũ.
+        BotPlayer bot = new BotPlayer(2, queue::add, (board, me, level) -> {
+            holder[0].handleUndoRequest(human);
+            return new int[] { 6, 8 };
+        });
+        GameSession session = startVsBot(bot);
+        holder[0] = session;
+
+        session.handleMove(human, 7, 7);
+        runAll();
+
+        assertEquals(0, session.moveCount());
+        assertTrue(session.boardSnapshot().isEmpty(6, 8));
+        assertEquals(Symbol.X, session.currentTurn());
+        assertEquals(1, session.version());
+    }
+
+    @Test
+    void botRepliesAgainAfterUndoAndNewMove() {
+        BotPlayer bot = new BotPlayer(2, queue::add, fixed(6, 8));
+        GameSession session = startVsBot(bot);
+        session.handleMove(human, 7, 7);
+        runAll();
+        session.handleUndoRequest(human);      // gỡ cả hai nước
+        session.handleMove(human, 7, 7);       // đánh lại đúng nước cũ: moveCount về lại 1
+        runAll();
+
+        assertEquals(2, session.moveCount());
+        assertEquals(Symbol.O, session.boardSnapshot().get(6, 8));
+    }
 }

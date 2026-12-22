@@ -33,4 +33,11 @@ class GameMessagesTest {
         assertEquals("GAME_OVER|DRAW|FULL|", GameMessages.gameOver(GameResult.draw()).format());
         assertEquals("GAME_OVER|O|LEFT|", GameMessages.gameOver(GameResult.win(Symbol.O, EndReason.LEFT)).format());
     }
+
+    @Test
+    void turnTimerAndSkip() {
+        assertEquals("TURN_TIMER|O|30", GameMessages.turnTimer(Symbol.O, 30).format());
+        assertEquals("TURN_SKIPPED|X|O|2", GameMessages.turnSkipped(Symbol.X, Symbol.O, 2).format());
+        assertEquals("GAME_OVER|O|TIMEOUT|", GameMessages.gameOver(GameResult.win(Symbol.O, EndReason.TIMEOUT)).format());
+    }
 }

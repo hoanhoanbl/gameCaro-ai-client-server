@@ -63,7 +63,7 @@ public class BotPlayer implements Player {
     @Override
     public void send(Message msg) {
         String cmd = msg.command();
-        if ("MOVED".equals(cmd) || "GAME_START".equals(cmd)) schedule();
+        if ("MOVED".equals(cmd) || "GAME_START".equals(cmd) || "TURN_SKIPPED".equals(cmd)) schedule();
     }
 
     /** Đặt lịch một lần tính nước nếu chưa có lần nào đang chạy. */
@@ -80,6 +80,7 @@ public class BotPlayer implements Player {
 
     private void run(GameSession s) {
         int before = s.moveCount();
+        int versionBefore = s.version();
         try {
             play(s);
         } catch (RuntimeException e) {
@@ -87,13 +88,14 @@ public class BotPlayer implements Player {
         } finally {
             thinking.set(false);
             // Người có thể đã đánh xong trong lúc cờ "đang tính" còn bật → thông điệp MOVED bị bỏ qua.
-            if (s.moveCount() != before && isMyTurn(s)) schedule();
+            if ((s.moveCount() != before || s.version() != versionBefore) && isMyTurn(s)) schedule();
         }
     }
 
     private void play(GameSession s) {
         if (!isMyTurn(s)) return;
         Symbol me = s.symbolOf(this);
+        int version = s.version();   // đọc trước khi chụp bàn cờ: đi lại sau đó làm nước tính xong bị bỏ
         int[] move;
         try {
             move = finder.find(s.boardSnapshot(), me, level);
@@ -102,7 +104,7 @@ public class BotPlayer implements Player {
             List<int[]> candidates = MoveGenerator.candidates(s.boardSnapshot());
             move = candidates.isEmpty() ? null : candidates.get(0);
         }
-        if (move != null) s.handleMove(this, move[0], move[1]);
+        if (move != null) s.handleMove(this, move[0], move[1], version);
     }
 
     private boolean isMyTurn(GameSession s) {

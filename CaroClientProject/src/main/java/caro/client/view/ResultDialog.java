@@ -17,7 +17,7 @@ import java.util.function.Consumer;
  */
 public final class ResultDialog {
     /** Nút người chơi bấm. {@link #CLOSE} cũng dùng khi đóng hộp thoại bằng nút X của cửa sổ. */
-    public enum Choice { REMATCH, LEAVE, CLOSE }
+    public enum Choice { REMATCH, LEAVE, UNDO, CLOSE }
 
     private ResultDialog() { }
 
@@ -30,15 +30,26 @@ public final class ResultDialog {
      * @param onChoice nhận nút được chọn đúng một lần
      */
     public static void show(Window owner, Result result, EndReason reason, boolean guest, Consumer<Choice> onChoice) {
-        show(owner, result, reason, guest, true, onChoice);
+        show(owner, result, reason, guest, true, false, onChoice);
     }
 
     /**
      * Như {@link #show(Window, Result, EndReason, boolean, Consumer)}; {@code rematchEnabled = false} vô hiệu
      * nút "Chơi lại" (đối thủ đã rời phòng).
      */
-    public static void show(Window owner, Result result, EndReason reason, boolean guest,
-                            boolean rematchEnabled, Consumer<Choice> onChoice) {
+    public static Dialog<Choice> show(Window owner, Result result, EndReason reason, boolean guest,
+                                      boolean rematchEnabled, Consumer<Choice> onChoice) {
+        return show(owner, result, reason, guest, rematchEnabled, false, onChoice);
+    }
+
+    /**
+     * Như trên; {@code undoEnabled = true} thêm nút "Đi lại" (thua máy bằng 5 quân khi còn quyền đi lại).
+     *
+     * @return hộp thoại đang mở, để controller đóng khi nhận {@code UNDONE}
+     */
+    public static Dialog<Choice> show(Window owner, Result result, EndReason reason, boolean guest,
+                                      boolean rematchEnabled, boolean undoEnabled, Consumer<Choice> onChoice) {
+        ButtonType undo = new ButtonType("Đi lại", ButtonBar.ButtonData.LEFT);
         ButtonType rematch = new ButtonType("Chơi lại", ButtonBar.ButtonData.YES);
         ButtonType leave = new ButtonType(guest ? "Về màn hình chính" : "Về sảnh", ButtonBar.ButtonData.NO);
         ButtonType close = new ButtonType("Xem bàn cờ", ButtonBar.ButtonData.CANCEL_CLOSE);
@@ -48,11 +59,15 @@ public final class ResultDialog {
         dialog.setTitle("Kết thúc ván");
         dialog.setHeaderText(title(result));
         dialog.setContentText(reasonText(result, reason));
-        dialog.getDialogPane().getButtonTypes().setAll(rematch, leave, close);
+        if (undoEnabled) dialog.getDialogPane().getButtonTypes().setAll(undo, rematch, leave, close);
+        else dialog.getDialogPane().getButtonTypes().setAll(rematch, leave, close);
         if (!rematchEnabled) dialog.getDialogPane().lookupButton(rematch).setDisable(true);
-        dialog.setResultConverter(bt -> bt == rematch ? Choice.REMATCH : bt == leave ? Choice.LEAVE : Choice.CLOSE);
+        PaperDialog.style(dialog, toneOf(result), undoEnabled ? 600 : 520);
+        dialog.setResultConverter(bt -> bt == undo ? Choice.UNDO : bt == rematch ? Choice.REMATCH
+                : bt == leave ? Choice.LEAVE : Choice.CLOSE);
         dialog.setOnHidden(e -> onChoice.accept(dialog.getResult() == null ? Choice.CLOSE : dialog.getResult()));
         dialog.show();
+        return dialog;
     }
 
     /** Nút bấm trong hộp thoại kết quả của ván hai người trên một máy. */
@@ -78,6 +93,7 @@ public final class ResultDialog {
         dialog.setHeaderText(localTitle(winner));
         dialog.setContentText(localReasonText(winner, reason));
         dialog.getDialogPane().getButtonTypes().setAll(newGame, close);
+        PaperDialog.style(dialog, winner == null || winner == Symbol.EMPTY ? PaperDialog.Tone.DRAW : PaperDialog.Tone.SUCCESS);
         dialog.setResultConverter(bt -> bt == newGame ? LocalChoice.NEW_GAME : LocalChoice.CLOSE);
         dialog.setOnHidden(e -> onChoice.accept(dialog.getResult() == null ? LocalChoice.CLOSE : dialog.getResult()));
         dialog.show();
@@ -96,6 +112,15 @@ public final class ResultDialog {
             case SURRENDER -> winner + " thắng do đối phương đầu hàng.";
             case LEFT -> winner + " thắng do đối phương rời ván.";
             case AGREED -> "Hai bên đã đồng ý hòa.";
+            case TIMEOUT -> winner + " thắng do đối phương bỏ lượt 3 lần liên tiếp vì hết giờ.";
+        };
+    }
+
+    private static PaperDialog.Tone toneOf(Result result) {
+        return switch (result) {
+            case WIN -> PaperDialog.Tone.SUCCESS;
+            case LOSE -> PaperDialog.Tone.LOSE;
+            case DRAW -> PaperDialog.Tone.DRAW;
         };
     }
 
@@ -117,6 +142,7 @@ public final class ResultDialog {
             case LEFT -> win ? "Đối thủ đã thoát khỏi ván." : "Bạn đã rời ván.";
             case FULL -> "Bàn cờ đã kín, không ai có 5 quân.";
             case AGREED -> "Hai bên đã đồng ý hòa.";
+            case TIMEOUT -> win ? "Đối thủ bỏ lượt 3 lần liên tiếp vì hết giờ." : "Bạn bỏ lượt 3 lần liên tiếp vì hết giờ.";
         };
     }
 }

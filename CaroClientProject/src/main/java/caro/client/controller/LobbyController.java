@@ -11,6 +11,7 @@ import caro.client.model.LobbyModel;
 import caro.client.model.RoomInfo;
 import caro.client.model.User;
 import caro.client.view.InviteDialog;
+import caro.client.view.PaperDialog;
 import caro.client.view.SymbolIcon;
 import caro.common.protocol.Command;
 import caro.common.protocol.Message;
@@ -33,13 +34,13 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Circle;
+import javafx.stage.Window;
 import javafx.util.Duration;
 
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Optional;
 import java.util.Set;
 
 /**
@@ -644,15 +645,9 @@ public class LobbyController {
             toast(Tone.INFO, "Lịch sử đấu đang trống!");
             return;
         }
-        Alert confirm = new Alert(Alert.AlertType.CONFIRMATION);
-        if (historyTable.getScene() != null) {
-            confirm.initOwner(historyTable.getScene().getWindow());
-        }
-        confirm.setTitle("Xác nhận xóa lịch sử");
-        confirm.setHeaderText("Xóa toàn bộ lịch sử đấu?");
-        confirm.setContentText("Hành động này sẽ xóa sạch toàn bộ lịch sử đấu cá nhân của bạn.");
-        Optional<ButtonType> res = confirm.showAndWait();
-        if (res.isPresent() && res.get() == ButtonType.OK) {
+        Window owner = historyTable.getScene() == null ? null : historyTable.getScene().getWindow();
+        if (PaperDialog.confirm(owner, PaperDialog.Tone.DANGER, "Xác nhận xóa lịch sử", "Xóa toàn bộ lịch sử đấu?",
+                "Hành động này sẽ xóa sạch toàn bộ lịch sử đấu cá nhân của bạn.", "Xóa hết", "Hủy")) {
             checkedHistoryIds.clear();
             updateDeleteButtons();
             ClientSession.get().send(new Message(Command.DELETE_HISTORY.name(), "ALL"));

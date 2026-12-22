@@ -222,4 +222,103 @@ public class LocalGameTest {
         assertEquals(0, model.getTotalMoves());
         assertTrue(game.tryMove(7, 7));
     }
+
+    @Test
+    void skipTurnPassesTurnWithoutMove() {
+        assertTrue(game.skipTurn());
+        assertEquals(Symbol.O, model.currentTurn.get());
+        assertEquals(0, model.getPlayedMoves());
+        assertEquals(1, model.getTotalMoves());
+        assertEquals(1, game.consecutiveSkips(Symbol.X));
+    }
+
+    @Test
+    void threeConsecutiveSkipsLoseByTimeout() {
+        game.skipTurn();   // X (1)
+        game.skipTurn();   // O (1)
+        game.skipTurn();   // X (2)
+        game.skipTurn();   // O (2)
+        assertFalse(model.isOver());
+        game.skipTurn();   // X (3) → thua
+        assertTrue(model.isOver());
+        assertEquals(Symbol.O, model.outcome.get().winner());
+        assertEquals(EndReason.TIMEOUT, model.outcome.get().reason());
+        assertFalse(game.skipTurn());
+    }
+
+    @Test
+    void moveResetsOnlyOwnSkipCounter() {
+        game.skipTurn();   // X (1)
+        game.skipTurn();   // O (1)
+        game.skipTurn();   // X (2)
+        play(new int[] {7, 7});   // O đánh: bộ đếm O về 0; X vẫn 2
+        assertEquals(0, game.consecutiveSkips(Symbol.O));
+        assertEquals(2, game.consecutiveSkips(Symbol.X));
+        play(new int[] {7, 8});   // X đánh: về 0
+        assertEquals(0, game.consecutiveSkips(Symbol.X));
+    }
+
+    @Test
+    void newGameResetsSkipCounters() {
+        game.skipTurn();
+        game.newGame();
+        assertEquals(0, game.consecutiveSkips(Symbol.X));
+    }
+
+    @Test
+    void skipMessageWarnsBeforeLastSkip() {
+        assertFalse(LocalGame.skipMessage("X", 1).contains("thua"));
+        assertTrue(LocalGame.skipMessage("X", 2).contains("thua"));
+    }
+
+    @Test
+    void undoTakesBackLastMoveOnceAndGivesTurnBack() {
+        play(new int[] {7, 7}, new int[] {7, 8});
+        assertTrue(game.canUndo());
+
+        assertTrue(game.undo());
+        assertEquals(Symbol.EMPTY, model.board.get(7, 8));
+        assertEquals(Symbol.X, model.board.get(7, 7));
+        assertEquals(Symbol.O, model.currentTurn.get());
+        assertEquals(Symbol.O, model.mySymbol.get());
+        assertEquals(1, model.getPlayedMoves());
+
+        assertFalse(game.canUndo());
+        assertFalse(game.undo());                       // mỗi ván một lần
+        assertEquals(1, model.getPlayedMoves());
+        play(new int[] {7, 8});                         // đánh lại ô cũ được
+    }
+
+    @Test
+    void undoNeedsAMoveAndNotAfterGameEnds() {
+        assertFalse(game.canUndo());
+        assertFalse(game.undo());
+
+        play(new int[] {7, 3}, new int[] {0, 0}, new int[] {7, 4}, new int[] {0, 2},
+                new int[] {7, 5}, new int[] {0, 4}, new int[] {7, 6}, new int[] {0, 6}, new int[] {7, 7});
+        assertTrue(model.isOver());
+        assertFalse(game.undo());
+        assertEquals(Symbol.X, model.outcome.get().winner());
+    }
+
+    @Test
+    void undoAlsoRemovesSkipsAfterTheLastMoveAndResetsSkipCounters() {
+        play(new int[] {7, 7});
+        game.skipTurn();                                // O bỏ lượt
+        assertEquals(1, game.consecutiveSkips(Symbol.O));
+
+        assertTrue(game.undo());
+        assertEquals(0, model.getTotalMoves());
+        assertEquals(Symbol.X, model.currentTurn.get());
+        assertEquals(0, game.consecutiveSkips(Symbol.O));
+    }
+
+    @Test
+    void newGameRestoresUndo() {
+        play(new int[] {7, 7});
+        assertTrue(game.undo());
+        game.newGame();
+        play(new int[] {7, 7});
+        assertTrue(game.canUndo());
+    }
 }

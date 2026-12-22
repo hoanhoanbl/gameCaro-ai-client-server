@@ -29,7 +29,8 @@ public final class Permissions {
     private static final Set<Command> GUEST_IN_GAME_ALLOWED;
     static {
         Set<Command> s = EnumSet.copyOf(ANONYMOUS_ALLOWED);
-        s.addAll(EnumSet.of(Command.MOVE, Command.SURRENDER, Command.REMATCH, Command.BACK_TO_LOBBY));
+        s.addAll(EnumSet.of(Command.MOVE, Command.SURRENDER, Command.REMATCH, Command.BACK_TO_LOBBY,
+                Command.UNDO_REQUEST));
         GUEST_IN_GAME_ALLOWED = s;
     }
 

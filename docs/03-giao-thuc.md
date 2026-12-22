@@ -103,6 +103,9 @@ public void show(Screen screen);
 | `DRAW_OFFER` | — | Trong ván người–người | Đối thủ nhận `DRAW_OFFERED`. Mỗi bên tối đa 3 lần mỗi ván, một đề nghị chờ tại một thời điểm | `NO_GAME`, `DRAW_NOT_ALLOWED` (đấu máy), `DRAW_PENDING`, `DRAW_LIMIT` | GameCommandController (H) |
 | `DRAW_ACCEPT` | — | Có đề nghị hòa của đối thủ đang chờ | Cả hai nhận `GAME_OVER\|DRAW\|AGREED\|` | `NO_GAME`, `NO_DRAW_OFFER` | GameCommandController (H) |
 | `DRAW_DECLINE` | — | Có đề nghị hòa của đối thủ đang chờ | Người đề nghị nhận `DRAW_DECLINED`; ván tiếp tục | `NO_GAME`, `NO_DRAW_OFFER` | GameCommandController (H) |
+| `UNDO_REQUEST` | — | Đã đánh ít nhất một nước; mỗi ván đi lại thành công tối đa một lần (chung hai bên). Khách đang đấu máy cũng được gửi | Đấu máy: đi lại ngay, cả hai nhận `UNDONE`. Người–người: đối thủ nhận `UNDO_REQUESTED`. Ván đã kết thúc: chỉ đi lại được khi máy thắng bằng `FIVE` (ván mở lại) | `NO_GAME`, `UNDO_USED`, `UNDO_PENDING`, `UNDO_NOTHING`, `UNDO_NOT_ALLOWED` | GameCommandController (H) |
+| `UNDO_ACCEPT` | — | Có yêu cầu đi lại của đối thủ đang chờ | Cả hai (và khán giả) nhận `UNDONE`, sau đó `TURN_TIMER` | `NO_GAME`, `NO_UNDO_REQUEST` | GameCommandController (H) |
+| `UNDO_DECLINE` | — | Có yêu cầu đi lại của đối thủ đang chờ | Người xin nhận `UNDO_DECLINED`; ván tiếp tục, vẫn còn quyền đi lại | `NO_GAME`, `NO_UNDO_REQUEST` | GameCommandController (H) |
 | `BACK_TO_LOBBY` | — | Ván đã kết thúc | Người đã đăng nhập: `ROOM_LIST`; đối thủ (nếu còn) nhận `OPPONENT_LEFT_ROOM`. Khách: `BACK_TO_LOGIN` | — | GameCommandController (H) |
 | `CHAT` | `text` | Trong phòng | Cả hai nhận `CHAT_MSG` | `NOT_IN_ROOM` | GameCommandController (H) |
 | `PING` | — | Bất kỳ | `PONG` | — | LobbyCommandController (P) |
@@ -121,11 +124,17 @@ public void show(Screen screen);
 | `ROOM_LEFT` | — | Đã rời phòng | WaitingController (P) |
 | `GAME_START` | `roomId\|mySymbol\|opponentName\|firstSymbol` | Bắt đầu ván | Lobby/WaitingController (P) → GameController (H) |
 | `MOVED` | `symbol\|row\|col\|nextSymbol` | Một nước đi hợp lệ | GameController (H) |
-| `GAME_OVER` | `winner\|reason\|cells` | `winner` = `X`/`O`/`DRAW`; `reason` = `FIVE`/`SURRENDER`/`LEFT`/`FULL`/`AGREED`; `cells` = `r,c;r,c;…` (rỗng nếu không có) | GameController (H) |
+| `GAME_OVER` | `winner\|reason\|cells` | `winner` = `X`/`O`/`DRAW`; `reason` = `FIVE`/`SURRENDER`/`LEFT`/`FULL`/`AGREED`/`TIMEOUT`; `cells` = `r,c;r,c;…` (rỗng nếu không có) | GameController (H) |
 | `REMATCH_REQUESTED` | `fromName` | Đối thủ muốn chơi lại | GameController (H) |
 | `DRAW_OFFERED` | `fromName` | Đối thủ đề nghị hòa | GameController (H) |
 | `DRAW_DECLINED` | `byName` | Đối thủ từ chối hòa | GameController (H) |
 | `DRAW_CANCELLED` | — | Đề nghị hòa đang chờ bị hủy do có nước đi mới (gửi sau `MOVED`) | GameController (H) |
+| `UNDO_REQUESTED` | `fromName` | Đối thủ xin đi lại (thu hồi về trước nước gần nhất của họ) | GameController (H) |
+| `UNDO_DECLINED` | `byName` | Đối thủ từ chối cho đi lại | GameController (H) |
+| `UNDO_CANCELLED` | — | Yêu cầu đi lại đang chờ bị hủy do có nước đi mới hoặc lượt bỏ qua (gửi cho cả hai người chơi) | GameController (H) |
+| `UNDONE` | `symbol\|steps\|next` | Ván được thu hồi `steps` mục cuối (nước đánh và lượt bỏ qua); lượt thuộc `next` (= `symbol`, người đi lại). Gửi cả cho khán giả. Nếu ván đã kết thúc (thua máy bằng 5 quân) thì ván mở lại, kết quả cũ bị hủy. Theo sau là `TURN_TIMER` mới | GameController (H) |
+| `TURN_TIMER` | `symbol\|secondsLeft` | Bên `symbol` có `secondsLeft` giây để đánh (gửi ngay sau `GAME_START`, `MOVED`, `TURN_SKIPPED`; khán giả vào giữa ván nhận số giây còn lại). Mỗi lượt 30 giây; client chỉ đếm ngược để hiển thị | GameController (H) |
+| `TURN_SKIPPED` | `skipped\|next\|consecutive` | `skipped` hết giờ bị bỏ lượt (bàn cờ giữ nguyên, lượt sang `next`), lần thứ `consecutive` liên tiếp. Lần thứ 3 thì thay bằng `GAME_OVER\|<đối thủ>\|TIMEOUT\|`. Hủy đề nghị hòa đang chờ | GameController (H) |
 | `OPPONENT_LEFT_ROOM` | — | Đối thủ về sảnh sau ván | GameController (H) |
 | `CHAT_MSG` | `fromName\|text` | Tin nhắn chat | ChatController (H) |
 | `ERROR` | `code\|message` | Lỗi | Màn hình hiện tại hiển thị |
@@ -198,3 +207,10 @@ ClientHandler(B) đọc lỗi/EOF
                                                               (xóa phòng)
 ```
 
+## Đi lại (`undo-move`)
+
+- Thu hồi về trạng thái ngay trước nước gần nhất của người xin: gỡ nước đó, nước đáp lại của đối thủ và các lượt bỏ qua nằm trong khoảng này. Đồng hồ 30 giây bắt đầu lại, bộ đếm bỏ lượt liên tiếp về 0.
+- Mỗi ván chỉ thành công một lần, chung hai bên; bị từ chối hoặc bị hủy không mất quyền; ván mới (kể cả chơi lại) có quyền mới.
+- Dùng chung một chỗ chờ với cầu hòa: đang có yêu cầu chờ thì `UNDO_REQUEST` nhận `UNDO_PENDING`, `DRAW_OFFER` nhận `DRAW_PENDING`. Đồng hồ vẫn chạy khi chờ; nước đi mới hoặc lượt bỏ qua hủy yêu cầu (`UNDO_CANCELLED`).
+- Thua máy bằng `FIVE` khi còn quyền đi lại: `GAME_OVER` được gửi nhưng kết quả chưa ghi lịch sử; ghi (một lần) khi người chơi rời ván (`BACK_TO_LOBBY`, `REMATCH`, mất kết nối, server tắt có kiểm soát). Đi lại thành công hủy kết quả đó.
+- `GameSession` giữ số phiên bản tăng mỗi lần đi lại; bot chỉ đánh nước tính từ phiên bản hiện tại.

@@ -117,7 +117,7 @@ Màn hình chuyển theo `app/SceneManager` (H): `CONNECT → LOGIN → LOBBY �
 │   │   ├── player/   Player (hợp đồng H+P), RemotePlayer, PlayerRegistry         P
 │   │   ├── auth/     AuthService, PasswordHasher                                 P
 │   │   ├── room/     Room, RoomManager                                           P
-│   │   ├── game/     GameSession, GameSessionFactory                             H
+│   │   ├── game/     GameSession, GameSessionFactory, TurnClock               H
 │   │   │             GameEndListener (hợp đồng H+P)
 │   │   ├── bot/      BotPlayer, AIEngine, Evaluator, MoveGenerator, BotExecutor  H
 │   │   └── dao/      Database, PlayerDao, MatchDao,
@@ -152,7 +152,7 @@ Màn hình chuyển theo `app/SceneManager` (H): `CONNECT → LOGIN → LOBBY �
 | `…/common/model/Board.java` | Model | H | Mảng 15x15, `place`, `get`, `isEmpty`, `isFull`, `copy` |
 | `…/common/model/WinChecker.java` | Model | H | `findWinLine(board, row, col)` trả về danh sách ô thắng hoặc rỗng |
 | `…/common/model/GameResult.java` | Model | H | `winner` (X/O/null nếu hòa), `reason`, `winLine` |
-| `…/common/model/EndReason.java` | Model | H | enum `FIVE, SURRENDER, LEFT, FULL, AGREED` |
+| `…/common/model/EndReason.java` | Model | H | enum `FIVE, SURRENDER, LEFT, FULL, AGREED, TIMEOUT` |
 | `…/common/protocol/Command.java` | — | P | enum mọi lệnh ở mục 10. **File dùng chung**, chỉ P sửa |
 | `…/common/protocol/Message.java` | — | P | `parse(String)`, `format()`, `arg(i)` |
 | `…/common/protocol/Protocol.java` | — | P | Hằng số: cổng, dấu phân cách, độ dài tối đa |
@@ -179,7 +179,7 @@ Màn hình chuyển theo `app/SceneManager` (H): `CONNECT → LOGIN → LOBBY �
 | `…/server/model/auth/PasswordHasher.java` | Model | P | PBKDF2 + salt, so sánh bằng `MessageDigest.isEqual` |
 | `…/server/model/room/Room.java` | Model | P | |
 | `…/server/model/room/RoomManager.java` | Model | P | Cài `GameEndListener` |
-| `…/server/model/game/GameSession.java` | Model | H | Trọng tài |
+| `…/server/model/game/GameSession.java` | Model | H | Trọng tài; cầu hòa, đồng hồ lượt, đi lại (phiên bản chống bot đánh nước cũ) và hoãn ghi lịch sử khi thua máy bằng 5 quân còn quyền đi lại |
 | `…/server/model/game/GameSessionFactory.java` | Model | H | `create(roomId, x, o, listener, recorder)` |
 | `…/server/model/game/GameEndListener.java` | Model | **H + P (hợp đồng)** | interface |
 | `…/server/model/bot/BotPlayer.java` | Model | H | |
@@ -195,6 +195,7 @@ Màn hình chuyển theo `app/SceneManager` (H): `CONNECT → LOGIN → LOBBY �
 | `…/server/view/LobbyMessages.java` | View | P | `roomList(...)`, `roomCreated(...)`, `roomLeft()`, `pong()` |
 | `…/server/view/ErrorMessages.java` | View | P | `error(code, text)` |
 | `…/server/view/GameMessages.java` | View | H | `gameStart(...)`, `moved(...)`, `gameOver(...)`, `rematchRequested(...)`, `chatMsg(...)`, `backToLogin()`, `opponentLeftRoom()` |
+| `src/test/…/UndoTest.java`, `UndoCommandTest.java` | test | H | Đi lại: thu hồi, xin phép, đấu máy, hoãn ghi lịch sử |
 | `src/test/…/GameSessionTest.java`, `AIEngineTest.java`, `EvaluatorTest.java`, `GameMessagesTest.java` | test | H | Dùng `FakePlayer` trong thư mục test |
 | `src/test/…/RoomManagerTest.java`, `CommandDispatcherTest.java`, `PasswordHasherTest.java`, `AuthServiceTest.java` | test | P | `AuthServiceTest` dùng `PlayerDao` giả, không cần MySQL |
 | `docker-compose.yml`, `db/schema.sql` (gốc repo) | — | P | |

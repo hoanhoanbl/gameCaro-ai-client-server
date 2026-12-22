@@ -56,6 +56,24 @@ public final class GameMessages {
     public static Message drawDeclined(String byName) { return new Message("DRAW_DECLINED", byName); }
     /** {@code DRAW_CANCELLED}: đề nghị hòa đang chờ bị hủy do có nước đi mới. */
     public static Message drawCancelled() { return new Message("DRAW_CANCELLED"); }
+    /** {@code TURN_TIMER|symbol|secondsLeft}: bên {@code symbol} đang có {@code secondsLeft} giây để đánh. */
+    public static Message turnTimer(Symbol turn, int secondsLeft) {
+        return new Message("TURN_TIMER", turn.name(), String.valueOf(secondsLeft));
+    }
+    /** {@code TURN_SKIPPED|skipped|next|consecutive}: {@code skipped} hết giờ bị bỏ lượt lần thứ {@code consecutive} liên tiếp. */
+    public static Message turnSkipped(Symbol skipped, Symbol next, int consecutive) {
+        return new Message("TURN_SKIPPED", skipped.name(), next.name(), String.valueOf(consecutive));
+    }
+    /** {@code UNDO_REQUESTED|fromName}: đối thủ xin đi lại. */
+    public static Message undoRequested(String fromName) { return new Message("UNDO_REQUESTED", fromName); }
+    /** {@code UNDO_DECLINED|byName}: đối thủ từ chối cho đi lại. */
+    public static Message undoDeclined(String byName) { return new Message("UNDO_DECLINED", byName); }
+    /** {@code UNDO_CANCELLED}: yêu cầu đi lại đang chờ bị hủy do có nước đi mới hoặc lượt bỏ qua. */
+    public static Message undoCancelled() { return new Message("UNDO_CANCELLED"); }
+    /** {@code UNDONE|symbol|steps|next}: ván được thu hồi {@code steps} mục (nước + lượt bỏ qua), lượt của {@code next}. */
+    public static Message undone(Symbol symbol, int steps, Symbol next) {
+        return new Message("UNDONE", symbol.name(), String.valueOf(steps), next.name());
+    }
     public static Message chatMsg(String fromName, String text) { return new Message("CHAT_MSG", fromName, text); }
     public static Message backToLogin() { return new Message("BACK_TO_LOGIN"); }
     public static Message opponentLeftRoom() { return new Message("OPPONENT_LEFT_ROOM"); }

@@ -16,11 +16,11 @@ class PermissionsTest {
     private static final Set<Command> ANON = EnumSet.of(
             Command.REGISTER, Command.LOGIN, Command.PLAY_BOT, Command.PING, Command.QUIT);
     private static final Set<Command> GUEST_EXTRA = EnumSet.of(
-            Command.MOVE, Command.SURRENDER, Command.REMATCH, Command.BACK_TO_LOBBY);
+            Command.MOVE, Command.SURRENDER, Command.REMATCH, Command.BACK_TO_LOBBY, Command.UNDO_REQUEST);
 
     @Test
     void clientCommandsAreExactlyRegisterToQuit() {
-        assertEquals(26, Permissions.CLIENT_COMMANDS.size());
+        assertEquals(29, Permissions.CLIENT_COMMANDS.size());
         assertTrue(Permissions.isClientCommand(Command.CHAT));
         assertFalse(Permissions.isClientCommand(Command.MOVED));
         assertFalse(Permissions.isClientCommand(Command.PONG));

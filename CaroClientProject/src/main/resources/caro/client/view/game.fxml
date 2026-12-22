@@ -56,6 +56,7 @@
             <!-- Trạng thái lượt đi & số nước -->
             <VBox spacing="2">
                 <Label fx:id="turnLabel" text="Đến lượt bạn (X)" styleClass="turn-label" wrapText="true"/>
+                <Label fx:id="timerLabel" styleClass="timer-label"/>
                 <Label fx:id="moveCountLabel" text="Nước thứ 0 · Xếp đủ 5 quân liên tiếp để thắng" styleClass="move-subtitle" wrapText="true"/>
                 <Label fx:id="errorLabel" styleClass="error-label" wrapText="true"/>
             </VBox>
@@ -80,7 +81,7 @@
 
             <fx:include fx:id="chat" source="chat.fxml" VBox.vgrow="ALWAYS"/>
 
-            <!-- Hai nút hành động dưới cùng -->
+            <!-- Các nút hành động dưới cùng -->
             <VBox spacing="10">
                 <Button fx:id="surrenderButton" text="Đầu hàng" onAction="#surrender" maxWidth="Infinity"
                         styleClass="btn-danger-outline" minHeight="46" prefHeight="46">
@@ -89,8 +90,13 @@
                                  fill="TRANSPARENT" stroke="#C8283C" strokeWidth="2" strokeLineCap="ROUND" strokeLineJoin="ROUND"/>
                     </graphic>
                 </Button>
-                <Button fx:id="drawButton" text="Cầu hòa" onAction="#offerDraw" maxWidth="Infinity"
-                        styleClass="btn-outline" minHeight="46" prefHeight="46"/>
+                <!-- Chung một hàng để cột phải không tràn đáy khi khung tua lại hiện ra -->
+                <HBox spacing="10">
+                    <Button fx:id="undoButton" text="Đi lại" onAction="#undo" maxWidth="Infinity" prefWidth="100" HBox.hgrow="ALWAYS"
+                            styleClass="btn-outline" minHeight="46" prefHeight="46"/>
+                    <Button fx:id="drawButton" text="Cầu hòa" onAction="#offerDraw" maxWidth="Infinity" prefWidth="100" HBox.hgrow="ALWAYS"
+                            styleClass="btn-outline" minHeight="46" prefHeight="46"/>
+                </HBox>
                 <Button text="Về màn hình đầu" onAction="#back" maxWidth="Infinity"
                         styleClass="btn-outline" minHeight="46" prefHeight="46">
                     <graphic>
