@@ -131,12 +131,15 @@ public class GameController {
                 drawButton.setManaged(false);
             } else {
                 drawButton.disableProperty().bind(model.outcome.isNotNull().or(drawPending));
+                showOnlyWhilePlaying(drawButton);
             }
         }
         if (undoButton != null) {
             if (spectator) {   // khán giả chỉ xem
                 undoButton.setVisible(false);
                 undoButton.setManaged(false);
+            } else if (!vsBot) {   // đấu máy thì vẫn có thể đi lại sau khi thua
+                showOnlyWhilePlaying(undoButton);
             }
             model.outcome.addListener((obs, o, n) -> refreshUndoButton());
             model.playedMovesProperty().addListener((obs, o, n) -> refreshUndoButton());
@@ -147,6 +150,7 @@ public class GameController {
             surrenderButton.setManaged(false);
         } else {
             surrenderButton.disableProperty().bind(model.outcome.isNotNull());   // hết ván thì không đầu hàng được
+            showOnlyWhilePlaying(surrenderButton);
         }
 
         updatePlayerRows();
@@ -185,6 +189,12 @@ public class GameController {
                 .on(Command.BACK_TO_LOGIN, msg -> leaveTo(screenAfter(Command.BACK_TO_LOGIN, model.isOver())))
                 .on(Command.ROOM_LIST, msg -> leaveTo(screenAfter(Command.ROOM_LIST, model.isOver())))
                 .bindTo(boardCanvas);
+    }
+
+    /** Hết ván thì ẩn nút không còn dùng được, nhường chỗ cho khung tua lại; ván mới bắt đầu thì hiện lại. */
+    private void showOnlyWhilePlaying(Button button) {
+        button.visibleProperty().bind(model.outcome.isNull());
+        button.managedProperty().bind(model.outcome.isNull());
     }
 
     /** Nhãn đếm ngược bám theo {@link #countdown}; mỗi giây trừ một giây, dừng khi màn hình bị thay. */
